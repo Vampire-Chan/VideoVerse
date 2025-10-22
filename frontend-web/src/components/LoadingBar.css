@@ -10,6 +10,6 @@
 
 .loading-bar {
   height: 100%;
-  background: linear-gradient(90deg, #ff0000, #ff6b6b);
-  box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+  background: linear-gradient(90deg, #007bff, #00aaff);
+  box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
 }

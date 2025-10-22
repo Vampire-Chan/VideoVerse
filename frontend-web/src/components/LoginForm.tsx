@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Form, Button, Alert } from 'react-bootstrap';
-import { login } from '../services/authService';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -55,6 +54,24 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
       </Form.Group>
       <Button variant="primary" type="submit" className="w-100">
         Login
+      </Button>
+      
+      <div className="position-relative my-3">
+        <hr />
+        <span className="position-absolute top-50 start-50 translate-middle bg-body px-2 text-muted">
+          or
+        </span>
+      </div>
+      
+      <Button 
+        variant="outline-secondary" 
+        className="w-100 d-flex align-items-center justify-content-center gap-2"
+        onClick={() => {
+          window.location.href = `${api.defaults.baseURL}/auth/github`;
+        }}
+      >
+        <i className="bi bi-github"></i>
+        Continue with GitHub
       </Button>
     </Form>
   );

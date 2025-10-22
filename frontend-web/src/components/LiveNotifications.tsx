@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Badge } from 'react-bootstrap';
-import { io, Socket } from 'socket.io-client';
+import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
 import styles from './LiveNotifications.module.css';
 
@@ -16,13 +16,11 @@ const LiveNotifications: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
     if (!currentUser) return;
 
     const newSocket = io(process.env.REACT_APP_SOCKET_URL || 'http://localhost:3000');
-    setSocket(newSocket);
 
     // Join user's notification room
     newSocket.emit('join', `user-${currentUser.id}`);

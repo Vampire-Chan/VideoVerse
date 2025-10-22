@@ -2,19 +2,22 @@ import { Router, Request, Response } from 'express';
 import pool from '../db';
 import auth from '../middleware/auth';
 
-interface AuthRequest extends Request {
-  user?: { id: number; is_admin: boolean };
-}
-
 const router = Router();
 
 // Middleware to check if user is admin
-const adminAuth = async (req: AuthRequest, res: Response, next: any) => {
+const adminAuth = async (req: Request, res: Response, next: any) => {
   if (!req.user) {
     return res.status(401).json({ message: 'Authentication required' });
   }
 
+  // Check if user is already known to be an admin from their user object
+  if (req.user.is_admin) {
+    next();
+    return;
+  }
+
   try {
+    // If not in the user object, fetch from database to check admin status
     const userResult = await pool.query('SELECT is_admin FROM users WHERE id = $1', [req.user.id]);
     
     if (userResult.rows.length === 0 || !userResult.rows[0].is_admin) {
@@ -31,7 +34,7 @@ const adminAuth = async (req: AuthRequest, res: Response, next: any) => {
 // @route   GET /api/admin/users
 // @desc    Get all users
 // @access  Admin
-router.get('/users', auth, adminAuth, async (req: AuthRequest, res: Response) => {
+router.get('/users', auth, adminAuth, async (req: Request, res: Response) => {
   try {
     const result = await pool.query(`
       SELECT id, username, email, avatar_url, is_admin, is_creator, created_at 
@@ -48,7 +51,7 @@ router.get('/users', auth, adminAuth, async (req: AuthRequest, res: Response) =>
 // @route   GET /api/admin/videos
 // @desc    Get all videos
 // @access  Admin
-router.get('/videos', auth, adminAuth, async (req: AuthRequest, res: Response) => {
+router.get('/videos', auth, adminAuth, async (req: Request, res: Response) => {
   try {
     const result = await pool.query(`
       SELECT v.id, v.title, v.description, v.video_url, v.thumbnail_url, v.created_at, v.views, u.username as uploader, u.avatar_url as uploader_avatar_url
@@ -66,7 +69,7 @@ router.get('/videos', auth, adminAuth, async (req: AuthRequest, res: Response) =
 // @route   GET /api/admin/comments
 // @desc    Get all comments
 // @access  Admin
-router.get('/comments', auth, adminAuth, async (req: AuthRequest, res: Response) => {
+router.get('/comments', auth, adminAuth, async (req: Request, res: Response) => {
   try {
     const result = await pool.query(`
       SELECT c.id, c.text, c.user_id, c.video_id, c.created_at, c.parent_id, u.username
@@ -84,7 +87,7 @@ router.get('/comments', auth, adminAuth, async (req: AuthRequest, res: Response)
 // @route   DELETE /api/admin/users/:id
 // @desc    Delete a user
 // @access  Admin
-router.delete('/users/:id', auth, adminAuth, async (req: AuthRequest, res: Response) => {
+router.delete('/users/:id', auth, adminAuth, async (req: Request, res: Response) => {
   const { id } = req.params;
 
   try {
@@ -123,7 +126,7 @@ router.delete('/users/:id', auth, adminAuth, async (req: AuthRequest, res: Respo
 // @route   DELETE /api/admin/videos/:id
 // @desc    Delete a video
 // @access  Admin
-router.delete('/videos/:id', auth, adminAuth, async (req: AuthRequest, res: Response) => {
+router.delete('/videos/:id', auth, adminAuth, async (req: Request, res: Response) => {
   const { id } = req.params;
 
   try {
@@ -156,7 +159,7 @@ router.delete('/videos/:id', auth, adminAuth, async (req: AuthRequest, res: Resp
 // @route   DELETE /api/admin/comments/:id
 // @desc    Delete a comment
 // @access  Admin
-router.delete('/comments/:id', auth, adminAuth, async (req: AuthRequest, res: Response) => {
+router.delete('/comments/:id', auth, adminAuth, async (req: Request, res: Response) => {
   const { id } = req.params;
 
   try {

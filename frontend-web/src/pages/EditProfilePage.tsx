@@ -57,8 +57,6 @@ const EditProfilePage: React.FC = () => {
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const bannerInputRef = useRef<HTMLInputElement>(null);
 
-    const [hasChanges, setHasChanges] = useState(false);
-
     // Function to handle updating profile state and JWT token
     const handleProfileUpdate = (newToken: string, updatedUser: any) => {
         login(newToken);
@@ -79,19 +77,6 @@ const EditProfilePage: React.FC = () => {
             return () => clearTimeout(timer);
         }
     }, [validationError]);
-
-    useEffect(() => {
-        if (profile) {
-            const changed =
-                username !== profile.username ||
-                displayName !== (profile.displayName || '') ||
-                description !== (profile.description || '') ||
-                gender !== (profile.gender || '') ||
-                dob !== (profile.dob || '') ||
-                JSON.stringify(links) !== JSON.stringify(profile.links || []);
-            setHasChanges(changed);
-        }
-    }, [username, displayName, description, gender, dob, links, profile]);
 
     useEffect(() => {
         if (!currentUser) {
@@ -204,27 +189,21 @@ const EditProfilePage: React.FC = () => {
         setSuccess('');
 
         const formData = new FormData();
-        let hasChanges = false;
 
         if (username !== profile?.username) {
             formData.append('username', username);
-            hasChanges = true;
         }
         if (displayName !== profile?.displayName) {
             formData.append('displayName', displayName);
-            hasChanges = true;
         }
         if (description !== profile?.description) {
             formData.append('description', description);
-            hasChanges = true;
         }
         if (gender !== profile?.gender) {
             formData.append('gender', gender);
-            hasChanges = true;
         }
         if (dob !== profile?.dob) {
             formData.append('dob', dob);
-            hasChanges = true;
         }
         if (JSON.stringify(links) !== JSON.stringify(profile?.links)) {
             formData.append('links', JSON.stringify(links));
@@ -430,11 +409,9 @@ const EditProfilePage: React.FC = () => {
                 </Form.Group>
 
                 <div className="d-flex justify-content-end">
-                    {hasChanges && (
-                        <Button variant="primary" type="submit" className={`${styles.saveButton} ${validationError ? styles.shake : ''}`} disabled={loading}>
-                            {loading ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" /> : 'Save Changes'}
-                        </Button>
-                    )}
+                    <Button variant="primary" type="submit" className={`${styles.saveButton} ${validationError ? styles.shake : ''}`} disabled={loading}>
+                        {loading ? <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" /> : 'Save Changes'}
+                    </Button>
                 </div>
             </Form>
 

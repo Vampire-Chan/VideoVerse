@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Form, Button, Alert } from 'react-bootstrap';
 import { register } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 interface ModalRegisterFormProps {
     onSuccess: () => void;
@@ -66,20 +67,29 @@ const ModalRegisterForm: React.FC<ModalRegisterFormProps> = ({ onSuccess, onSwit
       <Button variant="primary" type="submit" className="w-100 mb-3">
         Register
       </Button>
+      
+      <div className="position-relative my-3">
+        <hr />
+        <span className="position-absolute top-50 start-50 translate-middle bg-body px-2 text-muted">
+          or
+        </span>
+      </div>
+
+      <Button
+        variant="outline-secondary"
+        className="w-100 d-flex align-items-center justify-content-center gap-2"
+        onClick={() => {
+          window.location.href = `${api.defaults.baseURL}/auth/github`;
+        }}
+      >
+        <i className="bi bi-github"></i>
+        Continue with GitHub
+      </Button>
+      
       <div className="text-center mt-3">
         <span>Already have an account? </span>
         <Button variant="link" onClick={onSwitchToLogin}>Login</Button>
       </div>
-
-      <hr className="my-4" />
-      <p className="text-center text-muted">Or register with:</p>
-
-      <a
-        className="btn btn-dark w-100" // Apply Bootstrap button styling
-        href="http://localhost:3000/api/auth/github" // Redirect to backend GitHub OAuth
-      >
-        <i className="fab fa-github me-2"></i> Register with GitHub
-      </a>
     </Form>
   );
 };

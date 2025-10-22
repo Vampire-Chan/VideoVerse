@@ -1,0 +1,127 @@
+.shortsContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: calc(100vh - 56px); /* Adjust for Navbar height */
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  background-color: #000;
+}
+
+.shortItem {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 400px; /* Max width for the short video container */
+  height: calc(100vh - 56px); /* Each short takes full viewport height */
+  scroll-snap-align: start;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #000;
+}
+
+.videoWrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden; /* Hide overflow from object-fit */
+}
+
+.videoElement {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* Ensure video fits within the container, maintaining aspect ratio */
+  background-color: black;
+}
+
+.videoElement[data-aspect-ratio="portrait"] {
+  object-fit: cover; /* For true portrait videos, cover the container */
+}
+
+.videoOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.7) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1rem;
+  color: white;
+}
+
+.videoInfo {
+  margin-bottom: 1rem;
+}
+
+.uploaderInfo {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.uploaderAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-right: 0.5rem;
+}
+
+.uploaderName {
+  font-weight: bold;
+  color: white;
+  text-decoration: none;
+}
+
+.videoTitle {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.videoDescription {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.8);
+  max-height: 60px; /* Limit description height */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actionButtons {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.actionButton {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.actionButton:hover {
+  background: rgba(255,255,255,0.4);
+}
+
+.actionButton span {
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}

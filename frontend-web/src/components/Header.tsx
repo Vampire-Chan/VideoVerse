@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Navbar, Container, Form, Button, Dropdown } from 'react-bootstrap';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -20,13 +20,11 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ toggleSidebar, sidebarOpen }) => {
-  const location = useLocation();
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const { currentUser, logout, showLogin, showRegister } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState<VideoSuggestion[]>([]);
-  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [mobileSearchActive, setMobileSearchActive] = useState(false);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -58,15 +56,12 @@ const Header: React.FC<HeaderProps> = ({ toggleSidebar, sidebarOpen }) => {
   }, [searchQuery]);
 
   const fetchSuggestions = async (query: string) => {
-    setLoadingSuggestions(true);
     try {
       const response = await api.get<VideoSuggestion[]>(`/videos/suggestions?q=${query}`);
       setSuggestions(response.data);
     } catch (error) {
       console.error('Error fetching search suggestions:', error);
       setSuggestions([]);
-    } finally {
-      setLoadingSuggestions(false);
     }
   };
 

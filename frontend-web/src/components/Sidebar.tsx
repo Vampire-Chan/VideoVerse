@@ -75,6 +75,16 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, toggleSidebar }) => {
             </Nav.Link>
           </Nav.Item>
           <Nav.Item>
+            <Nav.Link as={Link} to="/community"> 
+              <i className="bi bi-people me-2"></i> {sidebarOpen && 'Community'}
+            </Nav.Link>
+          </Nav.Item>
+          <Nav.Item>
+            <Nav.Link as={Link} to="/shorts"> 
+              <i className="bi bi-film me-2"></i> {sidebarOpen && 'Shorts'}
+            </Nav.Link>
+          </Nav.Item>
+          <Nav.Item>
             <Nav.Link as={Link} to="/music"> {/* Placeholder route */}
               <i className="bi bi-music-note-beamed me-2"></i> {sidebarOpen && 'Music'}
             </Nav.Link>

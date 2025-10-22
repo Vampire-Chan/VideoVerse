@@ -67,6 +67,12 @@ router.post('/login', async (req, res) => {
 
     const user = userResult.rows[0];
 
+    // Validate password and hash exist
+    if (!password || !user.password_hash) {
+      console.error('Missing password or password_hash during login');
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
     // Check password
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {

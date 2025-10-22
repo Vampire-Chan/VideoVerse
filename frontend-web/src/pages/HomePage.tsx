@@ -3,7 +3,6 @@ import { Container, Row, Alert } from 'react-bootstrap';
 import VideoCard from '../components/VideoCard';
 import api from '../services/api';
 import CategoryCarousel from '../components/CategoryCarousel';
-import Spinner from '../components/Spinner'; // Import Spinner
 
 interface Video {
   id: string;
@@ -23,6 +22,7 @@ interface Video {
   dislikes: number;
   visibility: string;
   restrictions: string;
+  is_short?: boolean; // Add is_short field
 }
 
 const SHOW_DEMO_VIDEOS = false; // Set to false to fetch real videos
@@ -41,13 +41,20 @@ const HomePage: React.FC = () => {
         return;
       }
 
-      // Fetch real videos if SHOW_DEMO_VIDEOS is false
+      // Fetch recommended videos using X-inspired algorithm
       try {
-        const response = await api.get<Video[]>('/videos');
+        const response = await api.get<Video[]>('/videos/recommended?limit=50');
         setAllVideos(response.data);
       } catch (err: any) {
-        console.error('Error fetching videos:', err);
-        setError(err.response?.data?.message || 'Failed to load videos.');
+        console.error('Error fetching recommended videos:', err);
+        // Fallback to regular videos endpoint if recommendation fails
+        try {
+          const fallbackResponse = await api.get<Video[]>('/videos');
+          setAllVideos(fallbackResponse.data);
+        } catch (fallbackErr: any) {
+          console.error('Error fetching fallback videos:', fallbackErr);
+          setError(fallbackErr.response?.data?.message || 'Failed to load videos.');
+        }
       } finally {
         setLoading(false); // Set loading to false after fetch attempt
       }
@@ -57,23 +64,23 @@ const HomePage: React.FC = () => {
   }, []);
 
   const filteredVideos = useMemo(() => {
+    // Filter out shorts - only show regular videos on homepage
+    let videos = allVideos.filter(video => !video.is_short);
+    
     if (selectedCategory === 'All') {
-      return allVideos;
+      return videos;
     }
-    return allVideos.filter(video => video.category === selectedCategory);
+    return videos.filter(video => video.category === selectedCategory);
   }, [allVideos, selectedCategory]);
 
   return (
-    <Container className="mt-4">
+    <Container className="mt-4 fade-in">
       <CategoryCarousel onSelectCategory={setSelectedCategory} />
       {error && <Alert variant="danger">{error}</Alert>}
-      {loading ? (
-        <Spinner message="Loading videos..." />
-      ) : (
-        <Row className="mt-3">
-          {filteredVideos.length > 0 ? (
-            filteredVideos.map((video, index) => (
-              <React.Fragment key={video.id}>
+      <Row className="mt-3">
+        {filteredVideos.length > 0 ? (
+          filteredVideos.map((video, index) => (
+            <React.Fragment key={video.id}>
                 <VideoCard
                   id={video.id}
                   title={video.title}
@@ -92,7 +99,6 @@ const HomePage: React.FC = () => {
             <p>No videos available in this category. Upload one!</p>
           )}
         </Row>
-      )}
     </Container>
   );
 };

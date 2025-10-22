@@ -12,8 +12,11 @@ import videosRouter from './api/videos'; // Import the videos router
 import usersRouter from './api/users'; // Import the new users router
 import studioRouter from './api/studio'; // Import the new studio router
 import notificationsRouter from './api/notifications'; // Import the notifications router
+import hashtagsRouter from './api/hashtags'; // Import the hashtags router
 
 import streamingRouter from './api/streaming';
+import communityRouter from './api/community';
+import playlistsRouter from './api/playlists';
 import adminRouter from './api/admin';
 import { initSocket, getIo } from './socket'; // Import socket.io initialization
 
@@ -163,6 +166,9 @@ app.use('/api/studio', studioRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/streaming', streamingRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/community', communityRouter);
+app.use('/api/playlists', playlistsRouter);
+app.use('/api/hashtags', hashtagsRouter);
 
 // Start the server
 server.listen(Number(port), host, () => {

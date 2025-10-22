@@ -15,11 +15,24 @@
 
 .upload-modal .modal-body {
   padding: 2rem;
-  min-height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease-in-out;
+}
+
+.video-info-box {
+  background: var(--bs-secondary-bg);
+  border: 1px solid var(--bs-border-color);
+}
+
+.video-info-box h6 {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.video-info-box .text-muted {
+  color: var(--bs-secondary-color) !important;
+}
+
+.video-info-box strong {
+  color: var(--bs-body-color);
 }
 
 .step-container {

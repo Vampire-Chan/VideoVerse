@@ -23,6 +23,21 @@ import NotFoundPage from './pages/NotFoundPage'; // Import NotFoundPage
 import NotificationContainer from './components/NotificationContainer'; // Import NotificationContainer
 import LiveNotifications from './components/LiveNotifications'; // Import LiveNotifications
 import SettingsPage from './pages/SettingsPage'; // Import SettingsPage
+import CommunityPage from './pages/CommunityPage'; // Import CommunityPage
+import PlaylistPage from './pages/PlaylistPage'; // Import PlaylistPage
+import TrendingPage from './pages/TrendingPage'; // Import TrendingPage
+import ShortsPage from './pages/ShortsPage'; // Import ShortsPage
+import ShortsGridPage from './pages/ShortsGridPage'; // Import ShortsGridPage
+import HistoryPage from './pages/HistoryPage'; // Import HistoryPage
+import WatchLaterPage from './pages/WatchLaterPage'; // Import WatchLaterPage
+import LikedVideosPage from './pages/LikedVideosPage'; // Import LikedVideosPage
+import DownloadsPage from './pages/DownloadsPage'; // Import DownloadsPage
+import MusicPage from './pages/MusicPage'; // Import MusicPage
+import GamingPage from './pages/GamingPage'; // Import GamingPage
+import MoviesPage from './pages/MoviesPage'; // Import MoviesPage
+import PodcastsPage from './pages/PodcastsPage'; // Import PodcastsPage
+import MouseEffects from './components/MouseEffects'; // Import MouseEffects
+import ContextMenu from './components/ContextMenu'; // Import ContextMenu
 
 function App() {
   return (
@@ -56,27 +71,44 @@ function AppContent() {
   return (
     <>
       <LoadingBar isLoading={isLoading} />
-      <Layout>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/upload" element={<ProtectedRoute creatorOnly><UploadPage /></ProtectedRoute>} />
-          <Route path="/studio" element={<ProtectedRoute><StudioPage /></ProtectedRoute>} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/watch/:id" element={<WatchPage />} />
-          <Route path="/profile/:username" element={<ProfilePage />} />
-          <Route path="/profile/:username/edit" element={<ProtectedRoute key={username}><EditProfilePage /></ProtectedRoute>} />
-          <Route path="/video-not-found" element={<VideoNotFoundPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/community-guidelines" element={<CommunityGuidelinesPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/admin" element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
-          <Route path="*" element={<NotFoundPage />} /> {/* This is the new 404 route */}
-        </Routes>
-      </Layout>
-      <NotificationContainer /> {/* Add NotificationContainer here */}
-      <LiveNotifications />
+      <div className="app-gradient-bg">
+        <Layout>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/upload" element={<ProtectedRoute creatorOnly><UploadPage /></ProtectedRoute>} />
+            <Route path="/studio" element={<ProtectedRoute><StudioPage /></ProtectedRoute>} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/watch/:id" element={<WatchPage />} />
+            <Route path="/profile/:username" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/profile/:username/edit" element={<ProtectedRoute key={username}><EditProfilePage /></ProtectedRoute>} />
+            <Route path="/video-not-found" element={<VideoNotFoundPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/community-guidelines" element={<CommunityGuidelinesPage />} />
+            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
+            <Route path="/playlist/:id" element={<ProtectedRoute><PlaylistPage /></ProtectedRoute>} />
+            <Route path="/trending" element={<TrendingPage />} />
+            <Route path="/shorts" element={<ShortsPage />} />
+            <Route path="/shorts/browse" element={<ShortsGridPage />} />
+            <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
+            <Route path="/watch-later" element={<ProtectedRoute><WatchLaterPage /></ProtectedRoute>} />
+            <Route path="/liked-videos" element={<ProtectedRoute><LikedVideosPage /></ProtectedRoute>} />
+            <Route path="/downloads" element={<ProtectedRoute><DownloadsPage /></ProtectedRoute>} />
+            <Route path="/music" element={<MusicPage />} />
+            <Route path="/gaming" element={<GamingPage />} />
+            <Route path="/movies" element={<MoviesPage />} />
+            <Route path="/podcasts" element={<PodcastsPage />} />
+            <Route path="/watching" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} /> {/* Alias for history */}
+            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
+            <Route path="*" element={<NotFoundPage />} /> {/* This is the new 404 route */}
+          </Routes>
+        </Layout>
+      </div>
+      <NotificationContainer />
+      <MouseEffects />
+      <ContextMenu />
     </>
   );
 }

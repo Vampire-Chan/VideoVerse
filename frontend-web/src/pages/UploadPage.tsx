@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { Container, Form, Button, Card, ProgressBar, Alert } from 'react-bootstrap';
 import api from '../services/api';
-import { useNavigate } from 'react-router-dom';
 
 const UploadPage: React.FC = () => {
   const [title, setTitle] = useState('');
@@ -11,7 +10,6 @@ const UploadPage: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const navigate = useNavigate();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {

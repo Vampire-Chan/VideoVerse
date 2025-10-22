@@ -1,13 +1,11 @@
 
 import React, { useEffect, useState } from 'react';
-import { Container, Row, Col, Button, Alert, Card, Tabs, Tab } from 'react-bootstrap';
-import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Container, Row, Col, Button, Alert, Tabs, Tab } from 'react-bootstrap';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import VideoCard from '../components/VideoCard';
 import Spinner from '../components/Spinner';
-import ReactMarkdown from 'react-markdown'; // Import ReactMarkdown
-import remarkGfm from 'remark-gfm'; // Import remarkGfm
+
 
 
 import HomeTab from '../components/ProfileTabs/HomeTab';
@@ -16,8 +14,6 @@ import MiniVideoTab from '../components/ProfileTabs/MiniVideoTab';
 import PlaylistsTab from '../components/ProfileTabs/PlaylistsTab';
 
 import './ProfilePage.css';
-
-import { useTheme } from '../context/ThemeContext'; // Import useTheme
 import { getAvatarPlaceholder, getBannerPlaceholder } from '../utils/placeholderGenerator';
 
 
@@ -53,14 +49,13 @@ const ProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true); // Add loading state
-  const { theme } = useTheme(); // Get theme from context
   const navigate = useNavigate();
   const location = useLocation(); // Initialize useLocation
   const { currentUser, login } = useAuth();
 
   const handleActivateChannel = async () => {
     try {
-      const response = await api.post('/users/activate-channel');
+      await api.post('/users/activate-channel');
       login(); // Trigger re-check of auth status
       navigate(0); // Reload to update auth state
     } catch (err: any) {
@@ -171,7 +166,7 @@ const ProfilePage: React.FC = () => {
           <MiniVideoTab />
         </Tab>
         <Tab eventKey="playlists" title="Playlists">
-          <PlaylistsTab />
+          <PlaylistsTab userId={profile.user.id} />
         </Tab>
       </Tabs>
 

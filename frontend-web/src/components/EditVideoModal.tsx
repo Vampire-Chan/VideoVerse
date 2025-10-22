@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert } from 'react-bootstrap';
 import api from '../services/api';
+import TextInputWithAutocomplete from './TextInputWithAutocomplete';
 
 interface EditVideoModalProps {
   show: boolean;
@@ -83,13 +84,17 @@ const EditVideoModal: React.FC<EditVideoModalProps> = ({ show, handleClose, vide
 
           <Form.Group className="mb-3" controlId="editVideoDescription">
             <Form.Label>Description</Form.Label>
-            <Form.Control
+            <TextInputWithAutocomplete
+              value={description}
+              onChange={setDescription}
+              placeholder="Video description... Use @mention or #hashtag"
               as="textarea"
               rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
+              maxLength={5000}
             />
+            <Form.Text className="text-muted">
+              Tag users with @username and add #hashtags
+            </Form.Text>
           </Form.Group>
 
           <Form.Group className="mb-3" controlId="editVideoVisibility">

@@ -24,7 +24,17 @@ export const initSocket = (server: http.Server) => {
       console.log(`User ${socket.id} joined room ${videoId}`);
     });
 
+    socket.on('join', (videoId: string) => {
+      socket.join(videoId);
+      console.log(`User ${socket.id} joined room ${videoId}`);
+    });
+
     socket.on('leaveRoom', (videoId: string) => {
+      socket.leave(videoId);
+      console.log(`User ${socket.id} left room ${videoId}`);
+    });
+
+    socket.on('leave', (videoId: string) => {
       socket.leave(videoId);
       console.log(`User ${socket.id} left room ${videoId}`);
     });

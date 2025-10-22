@@ -1,19 +1,19 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Dropdown } from 'react-bootstrap';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import VideoActionButtons from '../components/VideoActionButtons';
 import CustomVideoControls from '../components/CustomVideoControls';
 import styles from './WatchPage.module.css';
 import { io } from 'socket.io-client';
-import { JwtPayload } from '../services/authService';
 import { parseMentionsForMarkdown } from '../utils/mentionParser';
 import WatchPageSkeleton from '../components/WatchPageSkeleton';
 import { getAvatarPlaceholder } from '../utils/placeholderGenerator';
+import SaveToPlaylistButton from '../components/SaveToPlaylistButton';
+import TextInputWithAutocomplete from '../components/TextInputWithAutocomplete';
 
 // Define interfaces
 interface Comment {
@@ -44,12 +44,7 @@ interface Video {
   views: number;
 }
 
-interface User {
-  id: number;
-  username: string;
-  email: string;
-  avatar_url?: string;
-}
+
 
 const buildCommentTree = (flatComments: Comment[], parentId: number | null = null): Comment[] => {
   const comments: Comment[] = [];
@@ -81,9 +76,7 @@ const WatchPage = () => {
   const [dislikes, setDislikes] = useState(0);
   const [isWatching, setIsWatching] = useState(false);
   const [views, setViews] = useState(0);
-  const [isPlayerExpanded, setIsPlayerExpanded] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
-  const [isTheaterMode, setIsTheaterMode] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Video player state
@@ -92,29 +85,70 @@ const WatchPage = () => {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(false);
+  const [isSeeking, setIsSeeking] = useState(false);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [relatedVideos, setRelatedVideos] = useState<Video[]>([]);
+  const viewCountedRef = useRef(false); // Track if view has been counted
+  
+  // Theater mode and PiP state
+  const [isTheaterMode, setIsTheaterMode] = useState(false);
+  const [isPiPSupported, setIsPiPSupported] = useState(false);
+
+  // Check PiP support on mount
+  useEffect(() => {
+    if (document.pictureInPictureEnabled) {
+      setIsPiPSupported(true);
+    }
+  }, []);
 
   useEffect(() => {
     const socket = io('http://localhost:3000');
-    socket.on('commentAdded', (newComment: Comment) => {
+    
+    // Join the video room for real-time updates
+    socket.emit('join', id);
+    
+    // Listen for new comments
+    socket.on('newComment', (newComment: Comment) => {
       setComments(prev => buildCommentTree([...prev.flat(), newComment]));
     });
-    socket.on('likeUpdated', (data: { likes: number, dislikes: number }) => {
-      setLikes(data.likes);
-      setDislikes(data.dislikes);
+    
+    // Listen for like/dislike updates
+    socket.on('video:reactionUpdate', (data: { videoId: string, likes: number, dislikes: number }) => {
+      if (data.videoId === id) {
+        setLikes(data.likes);
+        setDislikes(data.dislikes);
+      }
     });
-    return () => { socket.disconnect(); };
-  }, []);
+    
+    // Listen for view count updates
+    socket.on('video:viewCountUpdate', (data: { videoId: string, views: number }) => {
+      if (data.videoId === id) {
+        setViews(data.views);
+      }
+    });
+    
+    // Listen for comment count updates
+    socket.on('video:commentCountUpdate', (data: { videoId: string, commentCount: number }) => {
+      if (data.videoId === id) {
+        // The comment count is derived from the comments array length
+        // This event helps us know when to refetch if needed
+      }
+    });
+    
+    return () => { 
+      socket.emit('leave', id);
+      socket.disconnect(); 
+    };
+  }, [id]);
 
   useEffect(() => {
     const fetchVideoData = async () => {
       try {
         setLoading(true);
-        const [videoRes, commentsRes, allVideosRes] = await Promise.all([
+        const [videoRes, commentsRes, recommendedRes] = await Promise.all([
           api.get(`/videos/${id}`),
           api.get(`/videos/${id}/comments`),
-          api.get('/videos')
+          api.get('/videos/recommended?limit=15')
         ]);
         setVideo(videoRes.data);
         setViews(videoRes.data.views || 0);
@@ -122,8 +156,8 @@ const WatchPage = () => {
         setDislikes(videoRes.data.dislikes || 0);
         setComments(buildCommentTree(commentsRes.data));
         
-        // Filter out current video and get related videos
-        const filtered = allVideosRes.data.filter((v: Video) => v.id !== parseInt(id || '0'));
+        // Filter out current video from recommended videos
+        const filtered = recommendedRes.data.filter((v: Video) => v.id !== parseInt(id || '0'));
         setRelatedVideos(filtered.slice(0, 10));
         
         if (currentUser) {
@@ -188,13 +222,24 @@ const WatchPage = () => {
   };
 
   // Video controls handlers
-  const handlePlayPause = () => {
+  const handlePlayPause = useCallback(() => {
     if (videoRef.current) {
-      if (videoRef.current.paused) videoRef.current.play();
-      else videoRef.current.pause();
+      if (videoRef.current.paused) {
+        videoRef.current.play();
+        
+        // Count view when video starts playing for the first time
+        if (!viewCountedRef.current && id) {
+          viewCountedRef.current = true;
+          api.post(`/videos/${id}/view`).catch(err => {
+            console.error('Error counting view:', err);
+          });
+        }
+      } else {
+        videoRef.current.pause();
+      }
       setIsPlaying(!videoRef.current.paused);
     }
-  };
+  }, [videoRef, id]);
 
   const handleVolumeChange = (newVolume: number) => {
     if (videoRef.current) {
@@ -204,43 +249,115 @@ const WatchPage = () => {
   };
 
   const handleSeek = (time: number) => {
-    if (videoRef.current) videoRef.current.currentTime = time;
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      setCurrentTime(time);  // Update state immediately for UI responsiveness
+    }
   };
 
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  
   const handleToggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else videoRef.current?.parentElement?.requestFullscreen();
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    } else {
+      if (videoRef.current?.parentElement) {
+        videoRef.current.parentElement.requestFullscreen();
+        setIsFullscreen(true);
+      }
+    }
   };
+
+  const handleToggleTheaterMode = () => {
+    setIsTheaterMode(prev => !prev);
+  };
+
+  const handleTogglePiP = async () => {
+    if (!videoRef.current) return;
+    
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await videoRef.current.requestPictureInPicture();
+      }
+    } catch (error) {
+      console.error('PiP error:', error);
+    }
+  };
+
+  // Handle fullscreen change event
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
 
   const handleMouseMove = () => {
     setControlsVisible(true);
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
-    controlsTimeoutRef.current = setTimeout(() => setControlsVisible(false), 3000);
+    // Only hide controls if not seeking and playing
+    if (!isSeeking && isPlaying) {
+      controlsTimeoutRef.current = setTimeout(() => setControlsVisible(false), 3000);
+    }
+  };
+
+  const handleMouseEnterVideo = () => {
+    setControlsVisible(true);
+  };
+
+  const handleMouseLeaveVideo = () => {
+    // Only hide controls when mouse leaves AND not seeking
+    if (!isSeeking) {
+      setControlsVisible(false);
+      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+    }
   };
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    
-    const timeUpdate = () => setCurrentTime(video.currentTime);
-    const durationChange = () => setDuration(video.duration);
+    const videoElement = videoRef.current;
+    if (!videoElement) return;
+
+    const timeUpdate = () => {
+      if (!isSeeking) {
+        setCurrentTime(videoElement.currentTime);
+      }
+    };
+
+    const durationChange = () => setDuration(videoElement.duration);
     const playEvent = () => setIsPlaying(true);
     const pauseEvent = () => setIsPlaying(false);
     
-    video.addEventListener('timeupdate', timeUpdate);
-    video.addEventListener('durationchange', durationChange);
-    video.addEventListener('play', playEvent);
-    video.addEventListener('pause', pauseEvent);
-    video.addEventListener('loadedmetadata', durationChange);
-    
-    return () => {
-      video.removeEventListener('timeupdate', timeUpdate);
-      video.removeEventListener('durationchange', durationChange);
-      video.removeEventListener('play', playEvent);
-      video.removeEventListener('pause', pauseEvent);
-      video.removeEventListener('loadedmetadata', durationChange);
+    // Auto-exit theater mode when video ends
+    const videoEnded = () => {
+      if (isTheaterMode) {
+        setIsTheaterMode(false);
+      }
     };
-  }, []);
+
+    videoElement.addEventListener('timeupdate', timeUpdate);
+    videoElement.addEventListener('durationchange', durationChange);
+    videoElement.addEventListener('play', playEvent);
+    videoElement.addEventListener('pause', pauseEvent);
+    videoElement.addEventListener('loadedmetadata', durationChange);
+    videoElement.addEventListener('ended', videoEnded);
+
+    return () => {
+      videoElement.removeEventListener('timeupdate', timeUpdate);
+      videoElement.removeEventListener('durationchange', durationChange);
+      videoElement.removeEventListener('play', playEvent);
+      videoElement.removeEventListener('pause', pauseEvent);
+      videoElement.removeEventListener('loadedmetadata', durationChange);
+      videoElement.removeEventListener('ended', videoEnded);
+    };
+  }, [video, isSeeking, isTheaterMode]);
 
   const CommentItem: React.FC<{ comment: Comment }> = ({ comment }) => {
     const [showReply, setShowReply] = useState(false);
@@ -341,12 +458,13 @@ const WatchPage = () => {
           </div>
           {isEditing ? (
             <div className="mt-2">
-              <Form.Control
-                as="textarea"
+              <TextInputWithAutocomplete
                 value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                maxLength={2000}
+                onChange={setEditText}
+                placeholder="Edit comment... Use @mention or #hashtag"
+                as="textarea"
                 rows={2}
+                maxLength={2000}
               />
               <div className="d-flex justify-content-end mt-2 gap-2">
                 <Button size="sm" variant="secondary" onClick={() => setIsEditing(false)}>Cancel</Button>
@@ -363,13 +481,13 @@ const WatchPage = () => {
           <Button variant="link" size="sm" onClick={() => setShowReply(!showReply)}>Reply</Button>
           {showReply && (
             <Form onSubmit={handleReplySubmit} className="mt-2">
-              <Form.Control
+              <TextInputWithAutocomplete
+                value={replyText}
+                onChange={setReplyText}
+                placeholder={`Replying to @${comment.username} - Use @mention or #hashtag`}
+                className={styles.commentInput}
                 as="textarea"
                 rows={1}
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder={`Replying to @${comment.username}`}
-                className={styles.commentInput}
                 maxLength={2000}
               />
               <div className="d-flex justify-content-end mt-2">
@@ -395,13 +513,14 @@ const WatchPage = () => {
   const isOwner = currentUser && currentUser.id === video.user_id;
 
   return (
-    <Container className={styles.watchContainer}>
-      <Row>
-        <Col lg={isPlayerExpanded ? 12 : 8}>
+    <Container className={`${styles.watchContainer} ${isFullscreen ? styles.fullscreenMode : ''} ${isTheaterMode ? styles.theaterMode : ''}`}>
+      <div className={`${styles.watchPageGrid} ${isTheaterMode ? styles.theaterGrid : ''}`}>
+        <div className={styles.mainContentCol}>
           <div 
-            className={`${styles.videoPlayerContainer} ${isPlayerExpanded ? styles.expanded : ''} ${isTheaterMode ? styles.theaterMode : ''}`}
+            className={`${styles.videoPlayerContainer} ${isFullscreen ? styles.fullscreenPlayer : ''} ${isTheaterMode ? styles.theaterPlayer : ''}`}
             onMouseMove={handleMouseMove}
-            onMouseLeave={() => setControlsVisible(false)}
+            onMouseEnter={handleMouseEnterVideo}
+            onMouseLeave={handleMouseLeaveVideo}
           >
             <video 
               ref={videoRef} 
@@ -424,77 +543,86 @@ const WatchPage = () => {
                 onVolumeChange={handleVolumeChange}
                 onSeek={handleSeek}
                 onToggleFullscreen={handleToggleFullscreen}
-                onToggleTheater={() => setIsTheaterMode(!isTheaterMode)}
-                isTheaterMode={isTheaterMode}
                 controlsVisible={controlsVisible}
+                isSeeking={isSeeking}
+                onSeekingChange={setIsSeeking}
+                isTheaterMode={isTheaterMode}
+                onToggleTheaterMode={handleToggleTheaterMode}
+                onTogglePiP={handleTogglePiP}
+                isPiPSupported={isPiPSupported}
             />
           </div>
-          <h1 className={styles.videoTitle}>{video.title}</h1>
-          <div className={styles.videoStats}>
-            <span>{new Intl.NumberFormat().format(views)} views</span>
-            <span> • </span>
-            <span>{new Date(video.created_at).toLocaleDateString()}</span>
-          </div>
-          <div className={styles.channelInfo}>
-            <div className={styles.channelDetails}>
-              <Link to={`/profile/${video.uploader}`}>
-                <img
-                  src={video.uploader_avatar_url || getAvatarPlaceholder(video.uploader)}
-                  alt={`${video.uploader}'s Avatar`}
-                  className={`rounded-circle me-3 ${styles.channelAvatar}`}
-                />
-              </Link>
-              <div>
-                <Link to={`/profile/${video.uploader}`} className={`text-decoration-none ${styles.channelName}`}>
-                  {video.uploader}
-                </Link>
-                <div className={styles.channelBadges}>
-                  {video.is_creator && <span className="badge bg-primary me-1">Creator</span>}
-                  {video.is_admin && <span className="badge bg-danger">Admin</span>}
+          {!isFullscreen && ( // Only show video details when not in full screen
+            <div>
+              <h1 className={styles.videoTitle}>{video.title}</h1>
+              <div className={styles.videoStats}>
+                <span>{new Intl.NumberFormat().format(views)} views</span>
+                <span> • </span>
+                <span>{new Date(video.created_at).toLocaleDateString()}</span>
+              </div>
+              <div className={styles.channelInfo}>
+                <div className={styles.channelDetails}>
+                  <Link to={`/profile/${video.uploader}`}>
+                    <img
+                      src={video.uploader_avatar_url || getAvatarPlaceholder(video.uploader)}
+                      alt={`${video.uploader}'s Avatar`}
+                      className={`rounded-circle me-3 ${styles.channelAvatar}`}
+                    />
+                  </Link>
+                  <div>
+                    <Link to={`/profile/${video.uploader}`} className={`text-decoration-none ${styles.channelName}`}>
+                      {video.uploader}
+                    </Link>
+                    <div className={styles.channelBadges}>
+                      {video.is_creator && <span className="badge bg-primary me-1">Creator</span>}
+                      {video.is_admin && <span className="badge bg-danger">Admin</span>}
+                    </div>
+                  </div>
+                </div>
+                <div className={styles.actionButtons}>
+                  <VideoActionButtons
+                    likes={likes}
+                    dislikes={dislikes}
+                    isWatching={isWatching}
+                    handleWatchToggle={handleWatchToggle}
+                    isOwner={isOwner}
+                    currentUser={currentUser}
+                    handleLike={handleLike}
+                    handleDislike={handleDislike}
+                  />
+                  {video.id && <SaveToPlaylistButton videoId={video.id.toString()} />}
                 </div>
               </div>
+              <div className={`${styles.descriptionBox} ${isDescriptionExpanded ? styles.expanded : ''}`}>
+                <div className={`${styles.descriptionContent} ${isDescriptionExpanded ? styles.expanded : ''}`}>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{parseMentionsForMarkdown(video.description)}</ReactMarkdown>
+                </div>
+                {video.description.length > 200 && (
+                  <Button variant="link" className={styles.showMoreButton} onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}>
+                    {isDescriptionExpanded ? 'Show less' : 'Show more'}
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className={styles.actionButtons}>
-              <VideoActionButtons
-                likes={likes}
-                dislikes={dislikes}
-                isWatching={isWatching}
-                handleWatchToggle={handleWatchToggle}
-                isOwner={isOwner}
-                currentUser={currentUser}
-                handleLike={handleLike}
-                handleDislike={handleDislike}
-              />
-            </div>
-          </div>
-          <div className={`${styles.descriptionBox} ${isDescriptionExpanded ? styles.expanded : ''}`}>
-            <div className={`${styles.descriptionContent} ${isDescriptionExpanded ? styles.expanded : ''}`}>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{parseMentionsForMarkdown(video.description)}</ReactMarkdown>
-            </div>
-            {video.description.length > 200 && (
-              <Button variant="link" className={styles.showMoreButton} onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}>
-                {isDescriptionExpanded ? 'Show less' : 'Show more'}
-              </Button>
-            )}
-          </div>
+          )}
           <div className={styles.commentsSection}>
             <h3>{comments.length} Comments</h3>
             <div className={styles.commentForm}>
               {currentUser && (
                 <img
-                  src={currentUser.avatar_url || getAvatarPlaceholder(currentUser.username)}
+                  src={currentUser.avatar_url || '/default-avatar.png'}
                   alt="Your avatar"
                   className="rounded-circle"
                   style={{ width: '40px', height: '40px' }}
                 />
               )}
-              <Form.Control
-                as="textarea"
-                className={styles.commentInput}
+              <TextInputWithAutocomplete
                 value={newCommentText}
-                onChange={(e) => setNewCommentText(e.target.value)}
+                onChange={setNewCommentText}
                 onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleCommentSubmit(newCommentText, null))}
-                placeholder="Add a comment... (Markdown supported, max 2000 chars)"
+                placeholder="Add a comment... Use @username or #hashtag (Markdown supported, max 2000 chars)"
+                className={styles.commentInput}
+                as="textarea"
                 rows={1}
                 maxLength={2000}
                 disabled={!currentUser || isSubmittingComment}
@@ -520,46 +648,44 @@ const WatchPage = () => {
               )}
             </div>
           </div>
-        </Col>
-        {!isPlayerExpanded && (
-          <Col lg={4}>
-            <div className={styles.relatedVideosContainer}>
-              <h5 className="mb-3">Related Videos</h5>
-              {relatedVideos.length > 0 ? (
-                relatedVideos.map((relatedVideo) => (
-                  <Card 
-                    key={relatedVideo.id} 
-                    className={`mb-3 ${styles.relatedVideoCard}`}
-                    onClick={() => navigate(`/watch/${relatedVideo.id}`)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <Row className="g-0">
-                      <Col xs={5}>
-                        <img 
-                          src={relatedVideo.thumbnail_url || getAvatarPlaceholder(relatedVideo.title)} 
-                          alt={relatedVideo.title}
-                          className={styles.relatedVideoThumbnail}
-                        />
-                      </Col>
-                      <Col xs={7}>
-                        <Card.Body className="p-2">
-                          <Card.Title className={styles.relatedVideoTitle}>
-                            {relatedVideo.title}
-                          </Card.Title>
-                          <Card.Text className={styles.relatedVideoInfo}>
-                            <div>{relatedVideo.uploader}</div>
-                            <div>{new Intl.NumberFormat().format(relatedVideo.views || 0)} views</div>
-                          </Card.Text>
-                        </Card.Body>
-                      </Col>
-                    </Row>
-                  </Card>
-                ))
-              ) : null}
-            </div>
-          </Col>
-        )}
-      </Row>
+        </div>
+        <div className={styles.relatedVideosCol}>
+          <div className={styles.relatedVideosContainer}>
+            <h5 className="mb-3">Related Videos</h5>
+            {relatedVideos.length > 0 ? (
+              relatedVideos.map((relatedVideo) => (
+                <Card 
+                  key={relatedVideo.id} 
+                  className={`mb-3 ${styles.relatedVideoCard}`}
+                  onClick={() => navigate(`/watch/${relatedVideo.id}`)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <Row className="g-0">
+                    <Col xs={5}>
+                      <img 
+                        src={relatedVideo.thumbnail_url || getAvatarPlaceholder(relatedVideo.title)} 
+                        alt={relatedVideo.title}
+                        className={styles.relatedVideoThumbnail}
+                      />
+                    </Col>
+                    <Col xs={7}>
+                      <Card.Body className="p-2">
+                        <Card.Title className={styles.relatedVideoTitle}>
+                          {relatedVideo.title}
+                        </Card.Title>
+                        <Card.Text className={styles.relatedVideoInfo}>
+                          <div>{relatedVideo.uploader}</div>
+                          <div>{new Intl.NumberFormat().format(relatedVideo.views || 0)} views</div>
+                        </Card.Text>
+                      </Card.Body>
+                    </Col>
+                  </Row>
+                </Card>
+              ))
+            ) : null}
+          </div>
+        </div>
+      </div>
     </Container>
   );
 };

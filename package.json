@@ -1,18 +1,17 @@
 {
-  "name": "youtube-clone",
+  "name": "streamlet",
   "version": "1.0.0",
+  "description": "Streamlet - Modern Video Streaming Platform with shorts, live streaming, and community features",
   "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "dev": "concurrently \"npm run dev --prefix backend\" \"npm start --prefix frontend-web\"",
+    "install:backend": "cd backend && npm install",
+    "install:frontend": "cd frontend-web && npm install",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend-web && npm run build",
+    "start:backend": "cd backend && npm start",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "devDependencies": {
     "@types/markdown-it": "^14.1.2",
     "concurrently": "^9.2.1"

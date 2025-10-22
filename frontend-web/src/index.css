@@ -483,13 +483,38 @@ body[data-bs-theme="dark"] .form-control:focus {
 /* Link styling */
 a {
   color: var(--bs-primary);
-  text-decoration: none;
-  transition: color 0.2s ease;
+  text-decoration: none !important;
+  transition: color 0.2s ease, opacity 0.2s ease;
 }
 
 a:hover {
   color: var(--bs-primary);
   filter: brightness(1.1);
+  text-decoration: none !important;
+}
+
+a:focus, a:active {
+  text-decoration: none !important;
+}
+
+/* Remove underlines from Bootstrap link utilities */
+.text-decoration-underline {
+  text-decoration: none !important;
+}
+
+/* Ensure card links have no underline */
+.card a, .card a:hover, .card a:focus {
+  text-decoration: none !important;
+}
+
+/* Navbar links */
+.navbar a, .navbar a:hover, .navbar a:focus {
+  text-decoration: none !important;
+}
+
+/* Sidebar links */
+.app-sidebar a, .app-sidebar a:hover, .app-sidebar a:focus {
+  text-decoration: none !important;
 }
 
 /* Smooth transitions for all elements */

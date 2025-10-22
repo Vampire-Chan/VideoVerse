@@ -21,10 +21,10 @@ const VideoCard: React.FC<VideoCardProps> = ({ id, title, thumbnailUrl, uploader
   const timeAgo = new Date(createdAt).toLocaleDateString(); // Simple date format for now
 
   return (
-    <Col md={4} className="mb-4">
-    <Card className={`${theme === 'dark' ? 'bg-dark text-white' : ''} mb-3 border-0 ${styles.card}`}>
-        <Link to={`/watch/${id}`}>
-          <Card.Img variant="top" src={thumbnailUrl} alt={title} style={{ height: '180px', objectFit: 'cover' }} />
+    <Col md={4} className="mb-4 stagger-item">
+    <Card className={`${theme === 'dark' ? 'bg-dark text-white' : ''} floating-card smooth-transition border-0 ${styles.card}`}>
+        <Link to={`/watch/${id}`} className="image-zoom-hover">
+          <Card.Img variant="top" src={thumbnailUrl} alt={title} style={{ height: '180px', objectFit: 'cover', borderRadius: '12px 12px 0 0' }} />
         </Link>
         <Card.Body>
           <Card.Title as={Link} to={`/watch/${id}`} style={{ fontSize: '1.1rem' }}>{title}</Card.Title>

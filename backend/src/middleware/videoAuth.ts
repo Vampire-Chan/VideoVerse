@@ -2,11 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import pool from '../db';
 
-interface VideoAuthRequest extends Request {
-  user?: { id: number };
-  videoId?: string;
-}
-
 // Generate a time-limited token for video access
 export const generateVideoToken = (userId: number, videoId: string): string => {
   return jwt.sign(
@@ -17,7 +12,7 @@ export const generateVideoToken = (userId: number, videoId: string): string => {
 };
 
 // Alternative middleware: Allow regular auth tokens for video access with additional checks
-export const videoAuth = async (req: VideoAuthRequest, res: Response, next: NextFunction) => {
+export const videoAuth = async (req: Request, res: Response, next: NextFunction) => {
   // First try standard auth token
   const token = req.headers.authorization?.replace('Bearer ', '') || req.query.token as string;
   
@@ -45,8 +40,8 @@ export const videoAuth = async (req: VideoAuthRequest, res: Response, next: Next
     }
 
     // Add user and video info to request for downstream handlers
-    req.user = { id: decoded.id };
-    req.videoId = videoId;
+    (req as any).user = { id: decoded.id };
+    (req as any).videoId = videoId;
 
     next();
   } catch (err) {
@@ -59,7 +54,7 @@ export const videoAuth = async (req: VideoAuthRequest, res: Response, next: Next
 };
 
 // Middleware to verify video access token
-export const verifyVideoToken = async (req: VideoAuthRequest, res: Response, next: NextFunction) => {
+export const verifyVideoToken = async (req: Request, res: Response, next: NextFunction) => {
   // Extract token from query parameter or header
   const token = req.query.token as string || req.headers['x-video-token'] as string || req.headers.authorization?.replace('Bearer ', '');
   
@@ -91,8 +86,8 @@ export const verifyVideoToken = async (req: VideoAuthRequest, res: Response, nex
     }
 
     // Add video and user info to request for downstream handlers
-    req.user = { id: decoded.userId };
-    req.videoId = decoded.videoId;
+    (req as any).user = { id: decoded.userId };
+    (req as any).videoId = decoded.videoId;
 
     next();
   } catch (err) {

@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Modal, Button, Form, ProgressBar, Alert } from 'react-bootstrap';
 import { useDropzone } from 'react-dropzone';
 import api from '../services/api';
+import TextInputWithAutocomplete from './TextInputWithAutocomplete';
 import './UploadModal.css';
 
 interface UploadModalProps {
@@ -45,10 +46,74 @@ const UploadModal: React.FC<UploadModalProps> = ({ show, handleClose, onUploadCo
   const [uploadSpeed, setUploadSpeed] = useState(0); // New state for upload speed
   const [error, setError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [videoMetadata, setVideoMetadata] = useState<{
+    duration: number;
+    width: number;
+    height: number;
+    fileSize: number;
+    isShort: boolean;
+  } | null>(null);
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
+  // Extract video metadata using browser's built-in capabilities
+  const extractVideoMetadata = (file: File): Promise<{
+    duration: number;
+    width: number;
+    height: number;
+    fileSize: number;
+    isShort: boolean;
+  }> => {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+
+      video.onloadedmetadata = () => {
+        window.URL.revokeObjectURL(video.src);
+        
+        const duration = Math.floor(video.duration);
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+        
+        // Determine if it's a Short: portrait/square orientation + max 3 mins
+        // Portrait means height > width (aspect ratio like 9:16, 4:5, 1:1, etc.)
+        const isPortrait = height >= width;
+        const isShortDuration = duration <= 180; // 3 minutes = 180 seconds
+        const isShort = isPortrait && isShortDuration;
+        
+        const metadata = {
+          duration,
+          width,
+          height,
+          fileSize: file.size,
+          isShort,
+        };
+        
+        resolve(metadata);
+      };
+
+      video.onerror = () => {
+        window.URL.revokeObjectURL(video.src);
+        reject(new Error('Failed to load video metadata'));
+      };
+
+      video.src = URL.createObjectURL(file);
+    });
+  };
+
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
-      setVideoFile(acceptedFiles[0]);
+      const file = acceptedFiles[0];
+      setVideoFile(file);
+      
+      // Extract metadata from the video file
+      try {
+        const metadata = await extractVideoMetadata(file);
+        setVideoMetadata(metadata);
+        console.log('Video metadata extracted:', metadata);
+      } catch (err) {
+        console.error('Failed to extract video metadata:', err);
+        // Continue anyway - backend can handle missing metadata
+      }
+      
       setStep(2);
     }
   }, []);
@@ -68,6 +133,15 @@ const UploadModal: React.FC<UploadModalProps> = ({ show, handleClose, onUploadCo
     formData.append('video', videoFile);
     formData.append('title', title);
     formData.append('description', description);
+    
+    // Include metadata if available
+    if (videoMetadata) {
+      formData.append('duration', videoMetadata.duration.toString());
+      formData.append('width', videoMetadata.width.toString());
+      formData.append('height', videoMetadata.height.toString());
+      formData.append('fileSize', videoMetadata.fileSize.toString());
+      formData.append('isShort', videoMetadata.isShort.toString());
+    }
 
     setIsUploading(true);
     setError('');
@@ -120,6 +194,7 @@ const UploadModal: React.FC<UploadModalProps> = ({ show, handleClose, onUploadCo
     setError('');
     setUploadStartTime(null);
     setIsUploading(false);
+    setVideoMetadata(null);
   };
 
   return (
@@ -139,6 +214,23 @@ const UploadModal: React.FC<UploadModalProps> = ({ show, handleClose, onUploadCo
         </div>
 
         <div className={`step-container ${step === 2 ? 'active' : ''}`}>
+          {videoFile && (
+            <div className="mb-3 p-3 rounded video-info-box">
+              <h6 className="mb-2">Video Information:</h6>
+              <div className="small text-muted">
+                <div><strong>File:</strong> {videoFile.name}</div>
+                <div><strong>Size:</strong> {formatFileSize(videoFile.size)}</div>
+                {videoMetadata && (
+                  <>
+                    <div><strong>Duration:</strong> {Math.floor(videoMetadata.duration / 60)}:{(videoMetadata.duration % 60).toString().padStart(2, '0')}</div>
+                    <div><strong>Resolution:</strong> {videoMetadata.width} x {videoMetadata.height}</div>
+                    <div><strong>Orientation:</strong> {videoMetadata.height >= videoMetadata.width ? 'Portrait/Square' : 'Landscape'}</div>
+                    <div><strong>Type:</strong> {videoMetadata.isShort ? '🎬 Short (Portrait ≤3 mins)' : '📹 Regular Video'}</div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           <Form>
             <Form.Group className="mb-3">
               <Form.Label>Title</Form.Label>
@@ -151,13 +243,17 @@ const UploadModal: React.FC<UploadModalProps> = ({ show, handleClose, onUploadCo
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Description</Form.Label>
-              <Form.Control
+              <TextInputWithAutocomplete
+                value={description}
+                onChange={setDescription}
+                placeholder="Tell viewers about your video... Use @mention or #hashtag"
                 as="textarea"
                 rows={5}
-                placeholder="Tell viewers about your video"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                maxLength={5000}
               />
+              <Form.Text className="text-muted">
+                Tag users with @username and add #hashtags for better discoverability
+              </Form.Text>
             </Form.Group>
           </Form>
         </div>

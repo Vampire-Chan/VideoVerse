@@ -1,0 +1,1192 @@
+/* =====================================================
+   GLOBAL ANIMATIONS & EFFECTS SYSTEM
+   ===================================================== */
+
+/* Remove underlines from all links and clickable elements */
+a, a:hover, a:focus, a:active {
+  text-decoration: none !important;
+}
+
+button, button:hover, button:focus {
+  text-decoration: none !important;
+}
+
+.clickable, [role="button"], [onclick] {
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+/* Floating Card Animation */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes floatShadow {
+  0%, 100% {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  }
+  50% {
+    box-shadow: 0 25px 40px rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* Glitter/Sparkle Effect */
+@keyframes glitter {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(180deg);
+  }
+}
+
+@keyframes sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(90deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(180deg);
+  }
+}
+
+/* Ripple Effect */
+@keyframes ripple {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* Shimmer Effect */
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+/* Pulse Animation */
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.8;
+  }
+}
+
+/* Glow Effect */
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(var(--glow-color, 0, 123, 255), 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(var(--glow-color, 0, 123, 255), 0.8),
+                0 0 30px rgba(var(--glow-color, 0, 123, 255), 0.6);
+  }
+}
+
+/* Bounce In */
+@keyframes bounceIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Slide In From Bottom */
+@keyframes slideInUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Fade In Scale */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Rotate In */
+@keyframes rotateIn {
+  from {
+    transform: rotate(-200deg) scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* =====================================================
+   UTILITY CLASSES
+   ===================================================== */
+
+/* Floating Card Effect */
+.floating-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.floating-card:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15),
+              0 0 20px rgba(var(--primary-color, 0, 123, 255), 0.1);
+  z-index: 10;
+}
+
+.floating-card:active {
+  transform: translateY(-4px) scale(1.01);
+}
+
+/* Gentle Float Animation */
+.gentle-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Shimmer Effect */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* Pulse Effect */
+.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Glow Effect */
+.glow {
+  animation: glow 2s ease-in-out infinite;
+}
+
+/* Smooth Transitions */
+.smooth-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.smooth-transition-fast {
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.smooth-transition-slow {
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Glass Morphism Effect */
+.glass {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.glass-dark {
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Button Hover Effects */
+.btn-hover-lift {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-hover-lift:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-hover-glow {
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-hover-glow::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.btn-hover-glow:hover::before {
+  width: 300px;
+  height: 300px;
+}
+
+/* Card Tilt Effect */
+.card-tilt {
+  transition: transform 0.3s ease;
+  transform-style: preserve-3d;
+}
+
+.card-tilt:hover {
+  transform: perspective(1000px) rotateY(5deg) rotateX(5deg);
+}
+
+/* Fade In Animations */
+.fade-in {
+  animation: fadeInScale 0.5s ease-out;
+}
+
+.fade-in-up {
+  animation: slideInUp 0.5s ease-out;
+}
+
+.bounce-in {
+  animation: bounceIn 0.6s ease-out;
+}
+
+.rotate-in {
+  animation: rotateIn 0.6s ease-out;
+}
+
+/* Stagger Animation for Lists */
+.stagger-item {
+  opacity: 0;
+  animation: fadeInScale 0.5s ease-out forwards;
+}
+
+.stagger-item:nth-child(1) { animation-delay: 0.1s; }
+.stagger-item:nth-child(2) { animation-delay: 0.2s; }
+.stagger-item:nth-child(3) { animation-delay: 0.3s; }
+.stagger-item:nth-child(4) { animation-delay: 0.4s; }
+.stagger-item:nth-child(5) { animation-delay: 0.5s; }
+.stagger-item:nth-child(6) { animation-delay: 0.6s; }
+.stagger-item:nth-child(7) { animation-delay: 0.7s; }
+.stagger-item:nth-child(8) { animation-delay: 0.8s; }
+
+/* Hover Scale Effect */
+.hover-scale {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-scale:hover {
+  transform: scale(1.05);
+}
+
+.hover-scale-sm:hover {
+  transform: scale(1.02);
+}
+
+.hover-scale-lg:hover {
+  transform: scale(1.1);
+}
+
+/* Border Animation */
+.animated-border {
+  position: relative;
+  border: 2px solid transparent;
+  background: linear-gradient(var(--bs-body-bg), var(--bs-body-bg)) padding-box,
+              linear-gradient(90deg, #007bff, #00d4ff, #007bff) border-box;
+  background-size: 200% 100%;
+  animation: shimmer 3s linear infinite;
+}
+
+/* Loading Spinner with Style */
+@keyframes spin-glow {
+  0% {
+    transform: rotate(0deg);
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+    filter: hue-rotate(360deg);
+  }
+}
+
+.spin-glow {
+  animation: spin-glow 2s linear infinite;
+}
+
+/* Text Gradient Animation */
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.text-gradient-animated {
+  background: linear-gradient(90deg, #007bff, #00d4ff, #007bff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 3s ease infinite;
+}
+
+/* Neon Glow Text */
+.neon-text {
+  text-shadow: 
+    0 0 5px rgba(0, 123, 255, 0.8),
+    0 0 10px rgba(0, 123, 255, 0.6),
+    0 0 20px rgba(0, 123, 255, 0.4),
+    0 0 40px rgba(0, 123, 255, 0.2);
+  animation: glow 2s ease-in-out infinite;
+}
+
+/* Parallax Effect Helper */
+.parallax-slow {
+  transition: transform 0.3s ease-out;
+}
+
+/* Image Zoom on Hover */
+.image-zoom-hover {
+  overflow: hidden;
+  position: relative;
+}
+
+.image-zoom-hover img {
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.image-zoom-hover:hover img {
+  transform: scale(1.1);
+}
+
+/* Skeleton Loading */
+@keyframes skeleton-loading {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+.skeleton {
+  background-color: #e0e0e0;
+  background-image: linear-gradient(
+    90deg,
+    #e0e0e0 0px,
+    #f0f0f0 40px,
+    #e0e0e0 80px
+  );
+  background-size: 200px 100%;
+  animation: skeleton-loading 1.5s infinite;
+}
+
+/* Responsive Adjustments */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dark Mode Adjustments */
+[data-bs-theme="dark"] .glass {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .skeleton {
+  background-color: #2a2a2a;
+  background-image: linear-gradient(
+    90deg,
+    #2a2a2a 0px,
+    #3a3a3a 40px,
+    #2a2a2a 80px
+  );
+}
+
+/* =====================================================
+   GRADIENT BACKGROUNDS
+   ===================================================== */
+
+/* Animated Gradient Background */
+@keyframes gradient-animation {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Gradient Background Options */
+.gradient-bg-blue {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-purple {
+  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-sunset {
+  background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 50%, #ff99ac 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-ocean {
+  background: linear-gradient(135deg, #2af598 0%, #009efd 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-night {
+  background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-rose {
+  background: linear-gradient(135deg, #f857a6 0%, #ff5858 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-cyber {
+  background: linear-gradient(135deg, #00f260 0%, #0575e6 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-space {
+  background: linear-gradient(135deg, #000428 0%, #004e92 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+.gradient-bg-custom {
+  background: linear-gradient(135deg, var(--custom-gradient-start, #667eea) 0%, var(--custom-gradient-end, #764ba2) 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+}
+
+/* Dark Mode Gradients - Adjusted for better visibility */
+[data-bs-theme="dark"] .gradient-bg-blue {
+  background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-purple {
+  background: linear-gradient(135deg, #553c9a 0%, #7c3aed 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-sunset {
+  background: linear-gradient(135deg, #b8405e 0%, #8b3a62 50%, #6b4984 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-ocean {
+  background: linear-gradient(135deg, #1a6b5c 0%, #004d7a 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-night {
+  background: linear-gradient(135deg, #0a0e13 0%, #1a1f2e 50%, #252d3d 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-rose {
+  background: linear-gradient(135deg, #9a2c5a 0%, #b82c4d 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-cyber {
+  background: linear-gradient(135deg, #006b3d 0%, #023d6b 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-space {
+  background: linear-gradient(135deg, #000219 0%, #002449 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .gradient-bg-custom {
+  background: linear-gradient(135deg, var(--custom-gradient-start, #667eea) 0%, var(--custom-gradient-end, #764ba2) 100%);
+  background-size: 200% 200%;
+  animation: gradient-animation 15s ease infinite;
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+/* Gradient Overlays for Cards and Containers */
+.gradient-overlay {
+  position: relative;
+  overflow: hidden;
+}
+
+.gradient-overlay::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, 
+    rgba(var(--custom-primary, 0, 123, 255), 0.1) 0%, 
+    rgba(var(--custom-accent, 0, 212, 255), 0.05) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gradient-overlay > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Gradient Borders */
+.gradient-border {
+  position: relative;
+  background: var(--bs-body-bg);
+  border-radius: 12px;
+  padding: 2px;
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  padding: 2px;
+  background: linear-gradient(135deg, 
+    var(--custom-primary, #007bff) 0%, 
+    var(--custom-accent, #00d4ff) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(135deg, 
+    var(--custom-primary, #007bff) 0%, 
+    var(--custom-accent, #00d4ff) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 700;
+}
+
+/* App Background with Gradient */
+.app-gradient-bg {
+  min-height: 100vh;
+  transition: background 0.5s ease;
+}
+
+.app-gradient-bg.none {
+  background: var(--bs-body-bg);
+}
+
+/* =====================================================
+   COLOR-AWARE TEXT SYSTEM
+   ===================================================== */
+
+/* Automatically adjust text color based on background */
+.text-auto-contrast {
+  color: var(--text-contrast-color, var(--bs-body-color));
+}
+
+/* Light backgrounds - use dark text */
+.gradient-bg-purple,
+.gradient-bg-sunset,
+.gradient-bg-ocean,
+.gradient-bg-rose,
+.gradient-bg-cyber,
+.gradient-bg-custom {
+  --text-contrast-color: rgba(0, 0, 0, 0.85);
+  --text-muted-color: rgba(0, 0, 0, 0.6);
+  --border-contrast-color: rgba(0, 0, 0, 0.15);
+  --card-bg-contrast: rgba(255, 255, 255, 0.95);
+  --card-border-contrast: rgba(0, 0, 0, 0.1);
+}
+
+/* Dark backgrounds - use light text */
+.gradient-bg-blue,
+.gradient-bg-night,
+.gradient-bg-space {
+  --text-contrast-color: rgba(255, 255, 255, 0.95);
+  --text-muted-color: rgba(255, 255, 255, 0.7);
+  --border-contrast-color: rgba(255, 255, 255, 0.15);
+  --card-bg-contrast: rgba(0, 0, 0, 0.4);
+  --card-border-contrast: rgba(255, 255, 255, 0.1);
+}
+
+/* Apply contrast colors to common elements */
+.gradient-bg-blue .card,
+.gradient-bg-purple .card,
+.gradient-bg-sunset .card,
+.gradient-bg-ocean .card,
+.gradient-bg-night .card,
+.gradient-bg-rose .card,
+.gradient-bg-cyber .card,
+.gradient-bg-space .card,
+.gradient-bg-custom .card {
+  background-color: var(--card-bg-contrast) !important;
+  border-color: var(--card-border-contrast) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.gradient-bg-blue *,
+.gradient-bg-purple *,
+.gradient-bg-sunset *,
+.gradient-bg-ocean *,
+.gradient-bg-night *,
+.gradient-bg-rose *,
+.gradient-bg-cyber *,
+.gradient-bg-space *,
+.gradient-bg-custom * {
+  color: var(--text-contrast-color);
+}
+
+.gradient-bg-blue .text-muted,
+.gradient-bg-purple .text-muted,
+.gradient-bg-sunset .text-muted,
+.gradient-bg-ocean .text-muted,
+.gradient-bg-night .text-muted,
+.gradient-bg-rose .text-muted,
+.gradient-bg-cyber .text-muted,
+.gradient-bg-space .text-muted,
+.gradient-bg-custom .text-muted {
+  color: var(--text-muted-color) !important;
+}
+
+/* Ensure buttons remain visible */
+.gradient-bg-blue .btn-outline-primary,
+.gradient-bg-purple .btn-outline-primary,
+.gradient-bg-sunset .btn-outline-primary,
+.gradient-bg-ocean .btn-outline-primary,
+.gradient-bg-night .btn-outline-primary,
+.gradient-bg-rose .btn-outline-primary,
+.gradient-bg-cyber .btn-outline-primary,
+.gradient-bg-space .btn-outline-primary,
+.gradient-bg-custom .btn-outline-primary {
+  color: var(--text-contrast-color);
+  border-color: var(--text-contrast-color);
+}
+
+.gradient-bg-blue .btn-outline-primary:hover,
+.gradient-bg-purple .btn-outline-primary:hover,
+.gradient-bg-sunset .btn-outline-primary:hover,
+.gradient-bg-ocean .btn-outline-primary:hover,
+.gradient-bg-night .btn-outline-primary:hover,
+.gradient-bg-rose .btn-outline-primary:hover,
+.gradient-bg-cyber .btn-outline-primary:hover,
+.gradient-bg-space .btn-outline-primary:hover,
+.gradient-bg-custom .btn-outline-primary:hover {
+  background-color: var(--text-contrast-color);
+  color: var(--card-bg-contrast);
+  border-color: var(--text-contrast-color);
+}
+
+/* Input fields with gradient backgrounds */
+.gradient-bg-blue .form-control,
+.gradient-bg-purple .form-control,
+.gradient-bg-sunset .form-control,
+.gradient-bg-ocean .form-control,
+.gradient-bg-night .form-control,
+.gradient-bg-rose .form-control,
+.gradient-bg-cyber .form-control,
+.gradient-bg-space .form-control,
+.gradient-bg-custom .form-control,
+.gradient-bg-blue .form-select,
+.gradient-bg-purple .form-select,
+.gradient-bg-sunset .form-select,
+.gradient-bg-ocean .form-select,
+.gradient-bg-night .form-select,
+.gradient-bg-rose .form-select,
+.gradient-bg-cyber .form-select,
+.gradient-bg-space .form-select,
+.gradient-bg-custom .form-select {
+  background-color: var(--card-bg-contrast);
+  color: var(--text-contrast-color);
+  border-color: var(--border-contrast-color);
+}
+
+.gradient-bg-blue .form-control::placeholder,
+.gradient-bg-purple .form-control::placeholder,
+.gradient-bg-sunset .form-control::placeholder,
+.gradient-bg-ocean .form-control::placeholder,
+.gradient-bg-night .form-control::placeholder,
+.gradient-bg-rose .form-control::placeholder,
+.gradient-bg-cyber .form-control::placeholder,
+.gradient-bg-space .form-control::placeholder,
+.gradient-bg-custom .form-control::placeholder {
+  color: var(--text-muted-color);
+}
+
+/* Links with contrast */
+.gradient-bg-blue a:not(.btn),
+.gradient-bg-purple a:not(.btn),
+.gradient-bg-sunset a:not(.btn),
+.gradient-bg-ocean a:not(.btn),
+.gradient-bg-night a:not(.btn),
+.gradient-bg-rose a:not(.btn),
+.gradient-bg-cyber a:not(.btn),
+.gradient-bg-space a:not(.btn),
+.gradient-bg-custom a:not(.btn) {
+  color: var(--text-contrast-color);
+  text-decoration: none;
+  transition: opacity 0.3s ease;
+}
+
+.gradient-bg-blue a:not(.btn):hover,
+.gradient-bg-purple a:not(.btn):hover,
+.gradient-bg-sunset a:not(.btn):hover,
+.gradient-bg-ocean a:not(.btn):hover,
+.gradient-bg-night a:not(.btn):hover,
+.gradient-bg-rose a:not(.btn):hover,
+.gradient-bg-cyber a:not(.btn):hover,
+.gradient-bg-space a:not(.btn):hover,
+.gradient-bg-custom a:not(.btn):hover {
+  opacity: 0.8;
+}
+
+/* Icons with contrast */
+.gradient-bg-blue .bi,
+.gradient-bg-purple .bi,
+.gradient-bg-sunset .bi,
+.gradient-bg-ocean .bi,
+.gradient-bg-night .bi,
+.gradient-bg-rose .bi,
+.gradient-bg-cyber .bi,
+.gradient-bg-space .bi,
+.gradient-bg-custom .bi {
+  color: var(--text-contrast-color);
+}
+
+/* Badges with contrast */
+.gradient-bg-blue .badge,
+.gradient-bg-purple .badge,
+.gradient-bg-sunset .badge,
+.gradient-bg-ocean .badge,
+.gradient-bg-night .badge,
+.gradient-bg-rose .badge,
+.gradient-bg-cyber .badge,
+.gradient-bg-space .badge,
+.gradient-bg-custom .badge {
+  background-color: var(--text-contrast-color) !important;
+  color: var(--card-bg-contrast) !important;
+}
+
+/* Header and Navbar with gradient backgrounds */
+.gradient-bg-blue .navbar,
+.gradient-bg-purple .navbar,
+.gradient-bg-sunset .navbar,
+.gradient-bg-ocean .navbar,
+.gradient-bg-night .navbar,
+.gradient-bg-rose .navbar,
+.gradient-bg-cyber .navbar,
+.gradient-bg-space .navbar,
+.gradient-bg-custom .navbar {
+  background-color: var(--card-bg-contrast) !important;
+  border-bottom: 1px solid var(--border-contrast-color);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.gradient-bg-blue .navbar-brand,
+.gradient-bg-purple .navbar-brand,
+.gradient-bg-sunset .navbar-brand,
+.gradient-bg-ocean .navbar-brand,
+.gradient-bg-night .navbar-brand,
+.gradient-bg-rose .navbar-brand,
+.gradient-bg-cyber .navbar-brand,
+.gradient-bg-space .navbar-brand,
+.gradient-bg-custom .navbar-brand {
+  color: var(--text-contrast-color) !important;
+}
+
+/* Sidebar with gradient backgrounds */
+.gradient-bg-blue .sidebar,
+.gradient-bg-purple .sidebar,
+.gradient-bg-sunset .sidebar,
+.gradient-bg-ocean .sidebar,
+.gradient-bg-night .sidebar,
+.gradient-bg-rose .sidebar,
+.gradient-bg-cyber .sidebar,
+.gradient-bg-space .sidebar,
+.gradient-bg-custom .sidebar {
+  background-color: var(--card-bg-contrast) !important;
+  border-right: 1px solid var(--border-contrast-color);
+}
+
+/* Dropdown menus with gradient backgrounds */
+.gradient-bg-blue .dropdown-menu,
+.gradient-bg-purple .dropdown-menu,
+.gradient-bg-sunset .dropdown-menu,
+.gradient-bg-ocean .dropdown-menu,
+.gradient-bg-night .dropdown-menu,
+.gradient-bg-rose .dropdown-menu,
+.gradient-bg-cyber .dropdown-menu,
+.gradient-bg-space .dropdown-menu,
+.gradient-bg-custom .dropdown-menu {
+  background-color: var(--card-bg-contrast) !important;
+  border: 1px solid var(--border-contrast-color);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.gradient-bg-blue .dropdown-item,
+.gradient-bg-purple .dropdown-item,
+.gradient-bg-sunset .dropdown-item,
+.gradient-bg-ocean .dropdown-item,
+.gradient-bg-night .dropdown-item,
+.gradient-bg-rose .dropdown-item,
+.gradient-bg-cyber .dropdown-item,
+.gradient-bg-space .dropdown-item,
+.gradient-bg-custom .dropdown-item {
+  color: var(--text-contrast-color);
+}
+
+.gradient-bg-blue .dropdown-item:hover,
+.gradient-bg-purple .dropdown-item:hover,
+.gradient-bg-sunset .dropdown-item:hover,
+.gradient-bg-ocean .dropdown-item:hover,
+.gradient-bg-night .dropdown-item:hover,
+.gradient-bg-rose .dropdown-item:hover,
+.gradient-bg-cyber .dropdown-item:hover,
+.gradient-bg-space .dropdown-item:hover,
+.gradient-bg-custom .dropdown-item:hover {
+  background-color: rgba(var(--text-contrast-color), 0.1);
+  color: var(--text-contrast-color);
+}
+
+/* Modal with gradient backgrounds */
+.gradient-bg-blue .modal-content,
+.gradient-bg-purple .modal-content,
+.gradient-bg-sunset .modal-content,
+.gradient-bg-ocean .modal-content,
+.gradient-bg-night .modal-content,
+.gradient-bg-rose .modal-content,
+.gradient-bg-cyber .modal-content,
+.gradient-bg-space .modal-content,
+.gradient-bg-custom .modal-content {
+  background-color: var(--card-bg-contrast) !important;
+  border: 1px solid var(--border-contrast-color);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Ensure video cards maintain proper contrast */
+.gradient-bg-blue .card .card-title,
+.gradient-bg-purple .card .card-title,
+.gradient-bg-sunset .card .card-title,
+.gradient-bg-ocean .card .card-title,
+.gradient-bg-night .card .card-title,
+.gradient-bg-rose .card .card-title,
+.gradient-bg-cyber .card .card-title,
+.gradient-bg-space .card .card-title,
+.gradient-bg-custom .card .card-title {
+  color: var(--text-contrast-color) !important;
+  font-weight: 600;
+}
+
+.gradient-bg-blue .card .card-text,
+.gradient-bg-purple .card .card-text,
+.gradient-bg-sunset .card .card-text,
+.gradient-bg-ocean .card .card-text,
+.gradient-bg-night .card .card-text,
+.gradient-bg-rose .card .card-text,
+.gradient-bg-cyber .card .card-text,
+.gradient-bg-space .card .card-text,
+.gradient-bg-custom .card .card-text {
+  color: var(--text-muted-color) !important;
+}
+
+/* List group items */
+.gradient-bg-blue .list-group-item,
+.gradient-bg-purple .list-group-item,
+.gradient-bg-sunset .list-group-item,
+.gradient-bg-ocean .list-group-item,
+.gradient-bg-night .list-group-item,
+.gradient-bg-rose .list-group-item,
+.gradient-bg-cyber .list-group-item,
+.gradient-bg-space .list-group-item,
+.gradient-bg-custom .list-group-item {
+  background-color: var(--card-bg-contrast);
+  border-color: var(--border-contrast-color);
+  color: var(--text-contrast-color);
+}
+
+/* =====================================================
+   CARD STYLES - Customizable via Theme System
+   ===================================================== */
+
+/* Default Card Style */
+.card-style-default {
+  /* Uses Bootstrap default styling - no custom styles needed */
+  border-radius: 8px;
+}
+
+/* Glass Card Style */
+.card-style-glass {
+  background: rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+[data-bs-theme="dark"] .card-style-glass {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Gradient Card Style */
+.card-style-gradient {
+  background: linear-gradient(135deg, 
+    var(--custom-primary, #007bff) 0%, 
+    var(--custom-accent, #00d4ff) 100%) !important;
+  color: white !important;
+  border: none !important;
+}
+
+.card-style-gradient * {
+  color: white !important;
+}
+
+/* Bordered Card Style */
+.card-style-bordered {
+  border: 3px solid var(--custom-primary, #007bff) !important;
+  border-radius: 16px !important;
+  background: var(--bs-body-bg) !important;
+}
+
+/* Shadow Card Style */
+.card-style-shadow {
+  border: none !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15) !important;
+  border-radius: 16px !important;
+}
+
+/* =====================================================
+   BUTTON HOVER EFFECTS - Customizable via Theme System
+   ===================================================== */
+
+/* Glow Button Hover */
+.btn-hover-glow:hover {
+  box-shadow: 0 0 20px var(--custom-primary, #007bff),
+              0 0 40px var(--custom-accent, #00d4ff);
+  transform: translateY(-2px);
+}
+
+/* Scale Button Hover */
+.btn-hover-scale:hover {
+  transform: scale(1.05);
+}
+
+/* Ripple Button Hover - Requires JS for full effect */
+.btn-hover-ripple {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-hover-ripple:hover {
+  transform: translateY(-2px);
+}
+
+/* None - No hover effect */
+.btn-hover-none:hover {
+  transform: none;
+}
+
+/* =====================================================
+   IMAGE HOVER EFFECTS - Customizable via Theme System
+   ===================================================== */
+
+/* Brightness Image Hover */
+.img-hover-brightness {
+  transition: filter var(--animation-speed, 0.3s) ease;
+}
+
+.img-hover-brightness:hover {
+  filter: brightness(1.2);
+}
+
+/* Blur Image Hover */
+.img-hover-blur {
+  transition: filter var(--animation-speed, 0.3s) ease;
+}
+
+.img-hover-blur:hover {
+  filter: blur(2px);
+}
+
+/* Scale Image Hover */
+.img-hover-scale {
+  transition: transform var(--animation-speed, 0.3s) ease;
+}
+
+.img-hover-scale:hover {
+  transform: scale(1.1);
+}
+
+/* =====================================================
+   GLOBAL EFFECT TOGGLES
+   ===================================================== */
+
+/* Disable all animations */
+.animations-disabled * {
+  animation: none !important;
+}
+
+/* Disable all transitions */
+.transitions-disabled * {
+  transition: none !important;
+}
+
+/* Enable glitter effect globally */
+.glitter-enabled .floating-card::after,
+.glitter-enabled .btn::after {
+  content: '✨';
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  animation: sparkle 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Enable shimmer on cards */
+.shimmer-enabled .card::before {
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+/* Enable pulse on buttons */
+.pulse-enabled .btn {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Disable floating when not enabled */
+body:not(.floating-enabled) .floating-card {
+  animation: none;
+}
+
+body:not(.floating-enabled) .floating-card:hover {
+  animation: none;
+}

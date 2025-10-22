@@ -1,0 +1,200 @@
+.theme-customizer-toggle {
+  position: fixed;
+  bottom: 90px;
+  right: 20px;
+  z-index: 9997;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--custom-primary, #007bff) 0%, var(--custom-accent, #00d4ff) 100%);
+  border: none;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: white;
+  transition: all var(--animation-speed, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.theme-customizer-toggle:hover {
+  transform: scale(1.1) rotate(15deg);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+.theme-customizer-panel {
+  width: 360px !important;
+}
+
+.theme-customizer-panel .offcanvas-header {
+  background: linear-gradient(135deg, var(--custom-primary, #007bff) 0%, var(--custom-accent, #00d4ff) 100%);
+  color: white;
+  border-bottom: none;
+}
+
+.theme-customizer-panel .offcanvas-title {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+}
+
+.theme-customizer-panel .btn-close {
+  filter: brightness(0) invert(1);
+}
+
+.customizer-section {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.customizer-section:last-child {
+  border-bottom: none;
+}
+
+.customizer-section h6 {
+  font-weight: 700;
+  margin-bottom: 1rem;
+  color: var(--bs-body-color);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.color-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.color-preset-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all var(--animation-speed, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.color-preset-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  border-color: var(--bs-body-color);
+}
+
+.color-picker-wrapper {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.color-picker {
+  width: 50px;
+  height: 50px;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--animation-speed, 0.3s) ease;
+}
+
+.color-picker:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.color-input {
+  flex: 1;
+  font-family: 'Courier New', monospace;
+  font-weight: 600;
+}
+
+.effect-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.effect-btn {
+  flex: 1;
+  min-width: calc(50% - 5px);
+  padding: 10px 12px;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 8px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  cursor: pointer;
+  transition: all var(--animation-speed, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.effect-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--custom-primary, #007bff);
+}
+
+.effect-btn.active {
+  background: linear-gradient(135deg, var(--custom-primary, #007bff) 0%, var(--custom-accent, #00d4ff) 100%);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(var(--custom-primary, 0, 123, 255), 0.3);
+}
+
+.gradient-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.gradient-preview-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--animation-speed, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  position: relative;
+}
+
+.gradient-preview-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.gradient-preview-btn.active {
+  border-color: var(--bs-body-color);
+  box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--bs-body-color);
+}
+
+.gradient-preview-btn.active::after {
+  content: '✓';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 768px) {
+  .theme-customizer-panel {
+    width: 100% !important;
+    max-width: 360px;
+  }
+
+  .theme-customizer-toggle {
+    bottom: 70px;
+    right: 15px;
+    width: 50px;
+    height: 50px;
+    font-size: 1.3rem;
+  }
+}

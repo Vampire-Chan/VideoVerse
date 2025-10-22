@@ -1,43 +1,62 @@
-
-import React from 'react';
-import { Card, ListGroup } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Card, ListGroup, Button } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import api from '../../services/api';
+import CreatePlaylistModal from '../CreatePlaylistModal';
 
-const PlaylistsTab: React.FC = () => {
-  // Placeholder data
-  const playlists = [
-    {
-      title: 'My Favorite Videos',
-      videos: [
-        { id: '1', title: 'Video 1' },
-        { id: '2', title: 'Video 2' },
-        { id: '3', title: 'Video 3' },
-      ],
-    },
-    {
-      title: 'React Tutorials',
-      videos: [
-        { id: '4', title: 'Introduction to React' },
-        { id: '5', title: 'React Hooks' },
-        { id: '6', title: 'React State Management' },
-      ],
-    },
-  ];
+interface Playlist {
+  id: number;
+  name: string;
+  description: string;
+}
+
+interface PlaylistsTabProps {
+  userId: number;
+}
+
+const PlaylistsTab: React.FC<PlaylistsTabProps> = ({ userId }) => {
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    const fetchPlaylists = async () => {
+      try {
+        const response = await api.get(`/playlists/user/${userId}`);
+        setPlaylists(response.data);
+      } catch (error) {
+        console.error('Error fetching playlists:', error);
+      }
+    };
+
+    fetchPlaylists();
+  }, [userId]);
+
+  const handlePlaylistCreated = (playlist: any) => {
+    setPlaylists([playlist, ...playlists]);
+  };
 
   return (
     <div>
-      {playlists.map((playlist, index) => (
-        <Card key={index} className="my-3">
-          <Card.Header as="h5">{playlist.title}</Card.Header>
-          <ListGroup variant="flush">
-            {playlist.videos.map((video, videoIndex) => (
-              <ListGroup.Item key={videoIndex} action as={Link} to={`/watch/${video.id}`}>
-                {video.title}
-              </ListGroup.Item>
-            ))}
-          </ListGroup>
+      <Button variant="primary" onClick={() => setShowModal(true)} className="mb-3">
+        Create Playlist
+      </Button>
+
+      {playlists.map((playlist) => (
+        <Card key={playlist.id} className="my-3">
+          <Card.Header as="h5">
+            <Link to={`/playlist/${playlist.id}`}>{playlist.name}</Link>
+          </Card.Header>
+          <Card.Body>
+            <Card.Text>{playlist.description}</Card.Text>
+          </Card.Body>
         </Card>
       ))}
+
+      <CreatePlaylistModal
+        show={showModal}
+        onHide={() => setShowModal(false)}
+        onPlaylistCreated={handlePlaylistCreated}
+      />
     </div>
   );
 };

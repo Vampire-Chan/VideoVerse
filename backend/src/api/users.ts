@@ -7,9 +7,70 @@ import jwt from 'jsonwebtoken'; // Import jsonwebtoken
 
 const router = Router();
 
-interface AuthRequest extends Request {
-  user?: { id: number };
-}
+// @route   GET /api/users/search?q=:query
+// @desc    Search users by username
+// @access  Public
+router.get('/search', async (req: Request, res: Response) => {
+  try {
+    const { q } = req.query;
+    const limit = parseInt(req.query.limit as string) || 5;
+    
+    if (!q) {
+      return res.status(400).json({ message: 'Search query required' });
+    }
+
+    const users = await pool.query(
+      `SELECT 
+        id,
+        username,
+        avatar_url,
+        is_creator
+      FROM users
+      WHERE username ILIKE $1
+      ORDER BY 
+        CASE WHEN is_creator THEN 0 ELSE 1 END,
+        username
+      LIMIT $2`,
+      [`${q}%`, limit]
+    );
+    
+    res.json(users.rows);
+  } catch (err) {
+    console.error('Error searching users:', err);
+    res.status(500).json({ message: 'Server error searching users' });
+  }
+});
+
+// @route   GET /api/users/:username/videos
+// @desc    Get videos by username
+// @access  Public
+router.get('/:username/videos', async (req: Request, res: Response) => {
+  const { username } = req.params;
+  try {
+    const userRes = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    
+    const userId = userRes.rows[0].id;
+    const videosRes = await pool.query(
+      `SELECT 
+        v.*,
+        u.username as uploader,
+        u.avatar_url as uploader_avatar_url
+      FROM videos v
+      JOIN users u ON v.user_id = u.id
+      WHERE v.user_id = $1 AND v.visibility = 'Public'
+      ORDER BY v.created_at DESC`,
+      [userId]
+    );
+    
+    res.json(videosRes.rows);
+  } catch (err) {
+    console.error('Error fetching user videos:', err);
+    res.status(500).json({ message: 'Server error fetching videos' });
+  }
+});
 
 // @route   GET /api/users/:username
 // @desc    Get user profile data (videos, watcher count)
@@ -48,7 +109,7 @@ router.get('/:username', async (req: Request, res: Response) => {
 // @route   GET /api/users/:id/is-watching
 // @desc    Check if current user is watching another user
 // @access  Private
-router.get('/:id/is-watching', auth, async (req: AuthRequest, res: Response) => {
+router.get('/:id/is-watching', auth, async (req: Request, res: Response) => {
   const watcherId = req.user?.id;
   const watchedId = parseInt(req.params.id, 10);
 
@@ -68,7 +129,7 @@ router.get('/:id/is-watching', auth, async (req: AuthRequest, res: Response) => 
 // @route   POST /api/users/:id/watch
 // @desc    Watch a user
 // @access  Private
-router.post('/:id/watch', auth, async (req: AuthRequest, res: Response) => {
+router.post('/:id/watch', auth, async (req: Request, res: Response) => {
   const watcherId = req.user?.id;
   const watchedId = parseInt(req.params.id, 10);
 
@@ -95,7 +156,7 @@ router.post('/:id/watch', auth, async (req: AuthRequest, res: Response) => {
 // @route   DELETE /api/users/:id/unwatch
 // @desc    Unwatch a user
 // @access  Private
-router.delete('/:id/unwatch', auth, async (req: AuthRequest, res: Response) => {
+router.delete('/:id/unwatch', auth, async (req: Request, res: Response) => {
   const watcherId = req.user?.id;
   const watchedId = parseInt(req.params.id, 10);
 
@@ -122,7 +183,7 @@ const upload = multer({ storage: storage });
 // @route   PUT /api/users/profile
 // @desc    Update user profile (avatar, banner, description, links)
 // @access  Private
-router.put('/profile', auth, upload.fields([{ name: 'avatar', maxCount: 1 }, { name: 'banner', maxCount: 1 }]), async (req: AuthRequest, res: Response) => {
+router.put('/profile', auth, upload.fields([{ name: 'avatar', maxCount: 1 }, { name: 'banner', maxCount: 1 }]), async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -243,7 +304,7 @@ router.put('/profile', auth, upload.fields([{ name: 'avatar', maxCount: 1 }, { n
 // @route   POST /api/users/activate-channel
 // @desc    Activate user's channel (set is_creator to true)
 // @access  Private
-router.post('/activate-channel', auth, async (req: AuthRequest, res: Response) => {
+router.post('/activate-channel', auth, async (req: Request, res: Response) => {
   const userId = req.user?.id;
   if (!userId) {
     return res.status(401).json({ message: 'Unauthorized' });

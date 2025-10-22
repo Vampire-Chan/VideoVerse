@@ -6,6 +6,8 @@ import { videoAuth } from '../middleware/videoAuth';
 import jwt from 'jsonwebtoken';
 import pool from '../db';
 import { Server } from 'socket.io'; // Import Server from socket.io
+import ffmpeg from 'fluent-ffmpeg';
+import { Readable } from 'stream';
 
 export default (io: Server) => {
   const router = Router();
@@ -14,15 +16,56 @@ export default (io: Server) => {
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
-interface AuthRequest extends Request {
-  user?: { id: number };
-}
+// Helper function to extract video metadata
+const extractVideoMetadata = (buffer: Buffer): Promise<{
+  duration: number;
+  width: number;
+  height: number;
+  quality: string;
+  fileSize: number;
+}> => {
+  return new Promise((resolve, reject) => {
+    const stream = Readable.from(buffer);
+    
+    ffmpeg(stream)
+      .ffprobe((err, metadata) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+
+        const videoStream = metadata.streams.find(s => s.codec_type === 'video');
+        if (!videoStream) {
+          reject(new Error('No video stream found'));
+          return;
+        }
+
+        const duration = Math.floor(metadata.format.duration || 0);
+        const width = videoStream.width || 0;
+        const height = videoStream.height || 0;
+        const fileSize = metadata.format.size || buffer.length;
+        
+        // Determine quality based on height
+        let quality = 'SD';
+        if (height >= 4320) quality = '8K';
+        else if (height >= 2160) quality = '4K';
+        else if (height >= 1440) quality = '2K';
+        else if (height >= 1080) quality = '1080p';
+        else if (height >= 720) quality = '720p';
+        else if (height >= 480) quality = '480p';
+        else if (height >= 360) quality = '360p';
+        else quality = '240p';
+
+        resolve({ duration, width, height, quality, fileSize });
+      });
+  });
+};
 
 // @route   POST /api/videos/upload
 // @desc    Upload a video
 // @access  Private
-router.post('/upload', auth, upload.single('video'), async (req: AuthRequest, res: Response) => {
-  const { title, description } = req.body;
+router.post('/upload', auth, upload.single('video'), async (req: Request, res: Response) => {
+  const { title, description, duration, width, height, fileSize, isShort } = req.body;
 
   if (!req.file) {
     return res.status(400).json({ message: 'No video file uploaded' });
@@ -33,6 +76,71 @@ router.post('/upload', auth, upload.single('video'), async (req: AuthRequest, re
   }
 
   try {
+    let videoMetadata;
+    let isShortVideo = false;
+
+    // Try to use client-provided metadata first
+    if (duration && width && height) {
+      console.log('Using client-provided video metadata');
+      const videoHeight = parseInt(height);
+      const videoWidth = parseInt(width);
+      const videoDuration = parseInt(duration);
+      
+      // Determine quality based on height
+      let quality = 'SD';
+      if (videoHeight >= 4320) quality = '8K';
+      else if (videoHeight >= 2160) quality = '4K';
+      else if (videoHeight >= 1440) quality = '2K';
+      else if (videoHeight >= 1080) quality = '1080p';
+      else if (videoHeight >= 720) quality = '720p';
+      else if (videoHeight >= 480) quality = '480p';
+      else if (videoHeight >= 360) quality = '360p';
+      else quality = '240p';
+
+      videoMetadata = {
+        duration: videoDuration,
+        width: videoWidth,
+        height: videoHeight,
+        quality,
+        fileSize: parseInt(fileSize) || req.file.size
+      };
+
+      // Use client-provided isShort flag, or calculate it
+      // Short: portrait/square (height >= width) AND duration <= 180 seconds (3 mins)
+      if (isShort !== undefined) {
+        isShortVideo = isShort === 'true' || isShort === true;
+      } else {
+        const isPortrait = videoHeight >= videoWidth;
+        const isShortDuration = videoDuration <= 180;
+        isShortVideo = isPortrait && isShortDuration;
+      }
+    } else {
+      // Fallback to ffmpeg extraction (if available)
+      console.log('Client metadata not provided, attempting ffmpeg extraction...');
+      try {
+        videoMetadata = await extractVideoMetadata(req.file.buffer);
+        console.log('Video metadata extracted via ffmpeg:', videoMetadata);
+        
+        // Calculate isShort from extracted metadata
+        const isPortrait = videoMetadata.height >= videoMetadata.width;
+        const isShortDuration = videoMetadata.duration <= 180;
+        isShortVideo = isPortrait && isShortDuration;
+      } catch (ffmpegError) {
+        console.warn('ffmpeg metadata extraction failed, using defaults:', ffmpegError);
+        // Use default values if ffmpeg fails
+        videoMetadata = {
+          duration: 0,
+          width: 1920,
+          height: 1080,
+          quality: 'HD',
+          fileSize: req.file.size
+        };
+        isShortVideo = false; // Default to regular video if we can't determine
+      }
+    }
+
+    console.log('Video type determined:', isShortVideo ? 'Short' : 'Regular Video');
+
     // Upload video to Cloudinary
     const videoUploadResult = await cloudinary.uploader.upload_stream(
       { resource_type: 'video', eager: [{ width: 1920, height: 1080, crop: 'limit' }] },
@@ -47,16 +155,25 @@ router.post('/upload', auth, upload.single('video'), async (req: AuthRequest, re
 
         const videoUrl = result.secure_url;
         const thumbnailUrl = result.thumbnail_url || result.secure_url.replace(/\.mp4$/, '.jpg');
-        const fileSize = result.bytes;
-        const duration = result.duration;
-        const width = result.width;
-        const height = result.height;
         const format = result.format;
 
-        // Save video metadata to database
+        // Save video metadata to database using our extracted metadata
         const newVideo = await pool.query(
-          'INSERT INTO videos (user_id, title, description, video_url, thumbnail_url, file_size, duration, width, height, format) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *',
-          [req.user?.id, title, description, videoUrl, thumbnailUrl, fileSize, duration, width, height, format]
+          'INSERT INTO videos (user_id, title, description, video_url, thumbnail_url, file_size, duration, width, height, format, quality, is_short) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *',
+          [
+            req.user?.id, 
+            title, 
+            description, 
+            videoUrl, 
+            thumbnailUrl, 
+            videoMetadata.fileSize, 
+            videoMetadata.duration, 
+            videoMetadata.width, 
+            videoMetadata.height, 
+            format,
+            videoMetadata.quality,
+            isShortVideo
+          ]
         );
 
         const uploadedVideo = newVideo.rows[0];
@@ -69,9 +186,16 @@ router.post('/upload', auth, upload.single('video'), async (req: AuthRequest, re
 
         // Create a notification for each watcher
         for (const watcher of watchers.rows) {
+          // Get the uploader's username from the full user object since JWT tokens only contain ID
+          const uploaderResult = await pool.query(
+            'SELECT username FROM users WHERE id = $1', 
+            [req.user?.id]
+          );
+          const uploaderUsername = uploaderResult.rows[0]?.username || 'Unknown User';
+          
           await pool.query(
             'INSERT INTO notifications (user_id, sender_id, type, message, related_entity_id, related_entity_type) VALUES ($1, $2, $3, $4, $5, $6)',
-            [watcher.watcher_id, req.user?.id, 'NEW_VIDEO', `New video from ${req.user?.username}: ${uploadedVideo.title}`, uploadedVideo.id, 'video']
+            [watcher.watcher_id, req.user?.id, 'NEW_VIDEO', `New video from ${uploaderUsername}: ${uploadedVideo.title}`, uploadedVideo.id, 'video']
           );
         }
 
@@ -137,6 +261,162 @@ router.get('/suggestions', async (req: Request, res: Response) => {
   } catch (err) {
     console.error('Error fetching search suggestions:', err);
     res.status(500).json({ message: 'Server error fetching suggestions' });
+  }
+});
+
+// @route   GET /api/videos/trending
+// @desc    Get trending videos (e.g., by views in the last 7 days)
+// @access  Public
+router.get('/trending', async (req: Request, res: Response) => {
+  try {
+    const trendingVideos = await pool.query(
+      `SELECT
+        v.id, v.title, v.description, v.video_url, v.thumbnail_url, v.created_at, v.views,
+        u.username as uploader, u.avatar_url as uploader_avatar_url
+       FROM videos v
+       JOIN users u ON v.user_id = u.id
+       WHERE v.created_at >= NOW() - INTERVAL '7 days'
+       ORDER BY v.views DESC
+       LIMIT 20`
+    );
+    res.json(trendingVideos.rows);
+  } catch (err) {
+    console.error('Error fetching trending videos:', err);
+    res.status(500).json({ message: 'Server error fetching trending videos' });
+  }
+});
+
+// @route   GET /api/videos/shorts
+// @desc    Get short videos
+// @access  Public
+router.get('/shorts', async (req: Request, res: Response) => {
+  try {
+    const shortVideos = await pool.query(
+      `SELECT
+        v.id, v.title, v.description, v.video_url, v.thumbnail_url, v.created_at, v.views,
+        u.username as uploader, u.avatar_url as uploader_avatar_url
+       FROM videos v
+       JOIN users u ON v.user_id = u.id
+       WHERE v.is_short = TRUE
+       ORDER BY v.created_at DESC
+       LIMIT 20`
+    );
+    res.json(shortVideos.rows);
+  } catch (err) {
+    console.error('Error fetching short videos:', err);
+    res.status(500).json({ message: 'Server error fetching short videos' });
+  }
+});
+
+// @route   GET /api/videos/recommended
+// @desc    Get recommended videos using X-inspired algorithm
+// @access  Public (better if authenticated for personalization)
+router.get('/recommended', async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id; // Optional user ID for personalization
+    const limit = parseInt(req.query.limit as string) || 20;
+    
+    // X-inspired recommendation algorithm:
+    // 1. Mix of high engagement videos (likes, comments, shares)
+    // 2. New/fresh content from smaller channels (discovery)
+    // 3. Trending videos (high views recently)
+    // 4. Diversity of creators (not just popular ones)
+    
+    const recommendedVideos = await pool.query(
+      `WITH video_metrics AS (
+        SELECT 
+          v.id,
+          v.title,
+          v.description,
+          v.video_url,
+          v.thumbnail_url,
+          v.created_at,
+          v.views,
+          v.duration,
+          v.is_short,
+          u.id as user_id,
+          u.username as uploader,
+          u.avatar_url as uploader_avatar_url,
+          u.is_creator,
+          -- Engagement score: likes + comments*2 + shares*3
+          COALESCE(COUNT(DISTINCT CASE WHEN vr.type = 'like' THEN vr.id END), 0) as likes,
+          COALESCE(COUNT(DISTINCT c.id), 0) as comments,
+          COALESCE(v.views, 0) as view_count,
+          -- Calculate engagement rate
+          CASE 
+            WHEN v.views > 0 
+            THEN (
+              COALESCE(COUNT(DISTINCT CASE WHEN vr.type = 'like' THEN vr.id END), 0) +
+              COALESCE(COUNT(DISTINCT c.id), 0) * 2
+            )::float / v.views
+            ELSE 0
+          END as engagement_rate,
+          -- Freshness score (newer = higher)
+          EXTRACT(EPOCH FROM (NOW() - v.created_at)) / 3600 as hours_old,
+          -- Channel size (smaller channels get boost for discovery)
+          COALESCE(COUNT(DISTINCT v2.id), 0) as channel_video_count
+        FROM videos v
+        JOIN users u ON v.user_id = u.id
+        LEFT JOIN video_reactions vr ON v.id = vr.video_id
+        LEFT JOIN comments c ON v.id = c.video_id
+        LEFT JOIN videos v2 ON u.id = v2.user_id
+        WHERE v.created_at >= NOW() - INTERVAL '90 days'  -- Focus on recent content
+        GROUP BY v.id, v.title, v.description, v.video_url, v.thumbnail_url, v.created_at, 
+                 v.views, v.duration, v.is_short, u.id, u.username, u.avatar_url, u.is_creator
+      ),
+      scored_videos AS (
+        SELECT 
+          *,
+          -- X-inspired scoring formula
+          (
+            -- Engagement component (40% weight)
+            (engagement_rate * 1000 * 0.4) +
+            
+            -- View velocity component (30% weight) - views per hour
+            (CASE 
+              WHEN hours_old > 0 
+              THEN (view_count::float / hours_old) * 0.3
+              ELSE 0 
+            END) +
+            
+            -- Freshness boost (20% weight) - decay over time
+            (CASE 
+              WHEN hours_old < 24 THEN 100 * 0.2  -- <24h: full boost
+              WHEN hours_old < 168 THEN 50 * 0.2  -- <7d: half boost
+              ELSE 10 * 0.2  -- older: minimal boost
+            END) +
+            
+            -- Discovery boost for smaller channels (10% weight)
+            (CASE 
+              WHEN channel_video_count < 10 THEN 50 * 0.1  -- New channels
+              WHEN channel_video_count < 50 THEN 20 * 0.1  -- Growing channels
+              ELSE 5 * 0.1  -- Established channels
+            END) +
+            
+            -- Absolute engagement boost (bonus)
+            (likes * 0.5 + comments * 1.0)
+            
+          ) as recommendation_score
+        FROM video_metrics
+      )
+      SELECT 
+        id, title, description, video_url, thumbnail_url, created_at, views, 
+        duration, is_short, uploader, uploader_avatar_url, is_creator,
+        likes, comments, engagement_rate, recommendation_score
+      FROM scored_videos
+      WHERE views > 0  -- Only show videos with at least 1 view
+      ORDER BY 
+        -- Add some randomization to prevent always showing the same top videos
+        (recommendation_score * (0.7 + random() * 0.3)) DESC,
+        created_at DESC
+      LIMIT $1`,
+      [limit]
+    );
+    
+    res.json(recommendedVideos.rows);
+  } catch (err) {
+    console.error('Error fetching recommended videos:', err);
+    res.status(500).json({ message: 'Server error fetching recommendations' });
   }
 });
 
@@ -213,7 +493,7 @@ const getVideoReactionCounts = async (videoId: string) => {
 // @route   POST /api/videos/:id/like
 // @desc    Like a video
 // @access  Private
-router.post('/:id/like', auth, async (req: AuthRequest, res: Response) => {
+router.post('/:id/like', auth, async (req: Request, res: Response) => {
   const { id } = req.params; // video_id
   const userId = req.user?.id;
 
@@ -264,7 +544,7 @@ router.post('/:id/like', auth, async (req: AuthRequest, res: Response) => {
 // @route   POST /api/videos/:id/dislike
 // @desc    Dislike a video
 // @access  Private
-router.post('/:id/dislike', auth, async (req: AuthRequest, res: Response) => {
+router.post('/:id/dislike', auth, async (req: Request, res: Response) => {
   const { id } = req.params; // video_id
   const userId = req.user?.id;
 
@@ -315,7 +595,7 @@ router.post('/:id/dislike', auth, async (req: AuthRequest, res: Response) => {
 // @route   PUT /api/videos/:id
 // @desc    Update video metadata
 // @access  Private (Owner only)
-router.put('/:id', auth, async (req: AuthRequest, res: Response) => {
+router.put('/:id', auth, async (req: Request, res: Response) => {
   const { id } = req.params;
   const { title, description, visibility, category } = req.body;
   const userId = req.user?.id;
@@ -349,7 +629,7 @@ router.put('/:id', auth, async (req: AuthRequest, res: Response) => {
 // @route   DELETE /api/videos/:id
 // @desc    Delete a video
 // @access  Private (Owner only)
-router.delete('/:id', auth, async (req: AuthRequest, res: Response) => {
+router.delete('/:id', auth, async (req: Request, res: Response) => {
   const { id } = req.params;
   const userId = req.user?.id;
 
@@ -398,7 +678,7 @@ router.get('/:id/comments', async (req: Request, res: Response) => {
 // @route   POST /api/videos/:id/comments
 // @desc    Add a comment to a video
 // @access  Private
-router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
+router.post('/:id/comments', auth, async (req: Request, res: Response) => {
   const { id } = req.params; // video_id
   const { text, parent_id } = req.body; // Get parent_id from body
   const userId = req.user?.id;
@@ -457,6 +737,14 @@ router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
 
     io.to(id).emit('newComment', fullComment); // Emit to clients in the video room
 
+    // Get updated comment count and emit
+    const commentCountRes = await pool.query(
+      'SELECT COUNT(*) as count FROM comments WHERE video_id = $1',
+      [id]
+    );
+    const commentCount = parseInt(commentCountRes.rows[0].count);
+    io.to(id).emit('video:commentCountUpdate', { videoId: id, commentCount });
+
     res.status(201).json(fullComment);
   } catch (err) {
     console.error('Error adding comment:', err);
@@ -467,7 +755,7 @@ router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
   // @route   PUT /api/videos/comments/:id
   // @desc    Edit a comment
   // @access  Private (Owner only)
-  router.put('/comments/:id', auth, async (req: AuthRequest, res: Response) => {
+  router.put('/comments/:id', auth, async (req: Request, res: Response) => {
     const { id } = req.params;
     const { text } = req.body;
     const userId = req.user?.id;
@@ -500,7 +788,7 @@ router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
   // @route   DELETE /api/videos/comments/:id
   // @desc    Delete a comment
   // @access  Private (Owner only)
-  router.delete('/comments/:id', auth, async (req: AuthRequest, res: Response) => {
+  router.delete('/comments/:id', auth, async (req: Request, res: Response) => {
     const { id } = req.params;
     const userId = req.user?.id;
 
@@ -509,7 +797,7 @@ router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
     }
 
     try {
-      const commentCheck = await pool.query('SELECT user_id FROM comments WHERE id = $1', [id]);
+      const commentCheck = await pool.query('SELECT user_id, video_id FROM comments WHERE id = $1', [id]);
       if (commentCheck.rows.length === 0) {
         return res.status(404).json({ message: 'Comment not found' });
       }
@@ -517,7 +805,18 @@ router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
         return res.status(403).json({ message: 'Forbidden: You do not own this comment' });
       }
 
+      const videoId = commentCheck.rows[0].video_id;
+
       await pool.query('DELETE FROM comments WHERE id = $1', [id]);
+      
+      // Get updated comment count and emit
+      const commentCountRes = await pool.query(
+        'SELECT COUNT(*) as count FROM comments WHERE video_id = $1',
+        [videoId]
+      );
+      const commentCount = parseInt(commentCountRes.rows[0].count);
+      io.to(videoId.toString()).emit('video:commentCountUpdate', { videoId, commentCount });
+      
       res.json({ message: 'Comment deleted successfully' });
     } catch (err) {
       console.error('Error deleting comment:', err);
@@ -530,7 +829,7 @@ router.post('/:id/comments', auth, async (req: AuthRequest, res: Response) => {
   // @route   GET /api/videos/:id/signed-url
   // @desc    Generate a time-limited signed URL for video access
   // @access  Private
-  router.get('/:id/signed-url', auth, async (req: AuthRequest, res: Response) => {
+  router.get('/:id/signed-url', auth, async (req: Request, res: Response) => {
     const { id } = req.params;
     const userId = req.user?.id;
     

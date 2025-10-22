@@ -2,6 +2,50 @@
   padding: 1.5rem;
   max-width: 1800px;
   margin: auto;
+  transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+}
+
+/* Theater Mode Styles */
+.watchContainer.theaterMode {
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.watchPageGrid.theaterGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.watchPageGrid.theaterGrid .relatedVideosCol {
+  display: none; /* Hide related videos in theater mode */
+}
+
+.watchPageGrid.theaterGrid .mainContentCol {
+  max-width: 100%;
+}
+
+/* Add padding to content when in theater mode */
+.watchContainer.theaterMode .mainContentCol > div {
+  padding: 0 2rem;
+}
+
+.watchContainer.theaterMode .commentsSection {
+  padding: 0 2rem;
+}
+
+.theaterPlayer {
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding-top: 0 !important;
+  height: 75vh;
+  max-height: 75vh;
+  margin-bottom: 1.5rem !important;
+}
+
+.theaterPlayer .videoElement {
+  object-fit: contain;
 }
 
 .videoPlayerContainer {
@@ -28,14 +72,6 @@
 .videoPlayerContainer.expanded {
   border-radius: 0;
   box-shadow: none;
-}
-
-.videoPlayerContainer.theaterMode {
-  padding-top: 75vh;
-  border-radius: 0;
-  margin-left: -1.5rem;
-  margin-right: -1.5rem;
-  width: calc(100% + 3rem);
 }
 
 .videoTitle {
@@ -271,7 +307,8 @@
 }
 
 .commentText a:hover {
-  text-decoration: underline;
+  text-decoration: none;
+  opacity: 0.8;
 }
 
 .repliesContainer {
@@ -311,6 +348,7 @@
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -387,5 +425,86 @@
 
   .commentItem {
     padding: 0.875rem;
+  }
+}
+
+/* Fullscreen mode styles */
+.watchContainer.fullscreenMode {
+  padding: 0;
+  margin: 0;
+  height: 100vh;
+  width: 100vw;
+  background-color: #000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+}
+
+.fullscreenRow {
+  margin: 0;
+  height: 100vh;
+}
+
+.fullscreenCol {
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.fullscreenPlayer {
+  flex: 1;
+  height: 100%;
+  min-height: auto;
+}
+
+.fullscreenPlayer .videoElement {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+
+.fullscreenRelatedVideosRow {
+  padding: 1rem 0;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  background-color: #181818;
+}
+
+/* Adjust related videos container in fullscreen */
+.fullscreenMode .relatedVideosContainer {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+/* Grid layout for watch page */
+.watchPageGrid {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 1.5rem;
+}
+
+.mainContentCol {
+  min-width: 0;
+}
+
+.relatedVideosCol {
+  min-width: 0;
+}
+
+@media (max-width: 991px) {
+  .watchPageGrid {
+    grid-template-columns: 1fr; /* On smaller screens, always single column */
+  }
+
+  .mainContentCol,
+  .relatedVideosCol {
+    grid-column: 1 / -1; /* Both take full width */
+  }
+
+  .relatedVideosCol {
+    margin-top: 1.5rem;
   }
 }

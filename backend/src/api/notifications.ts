@@ -4,14 +4,10 @@ import pool from '../db';
 
 const router = Router();
 
-interface AuthRequest extends Request {
-  user?: { id: number };
-}
-
 // @route   GET /api/notifications
 // @desc    Get all notifications for the authenticated user
 // @access  Private
-router.get('/', auth, async (req: AuthRequest, res: Response) => {
+router.get('/', auth, async (req: Request, res: Response) => {
   const userId = req.user?.id;
 
   if (!userId) {
@@ -33,7 +29,7 @@ router.get('/', auth, async (req: AuthRequest, res: Response) => {
 // @route   PUT /api/notifications/:id/read
 // @desc    Mark a specific notification as read
 // @access  Private
-router.put('/:id/read', auth, async (req: AuthRequest, res: Response) => {
+router.put('/:id/read', auth, async (req: Request, res: Response) => {
   const userId = req.user?.id;
   const notificationId = parseInt(req.params.id, 10);
 
@@ -61,7 +57,7 @@ router.put('/:id/read', auth, async (req: AuthRequest, res: Response) => {
 // @route   PUT /api/notifications/read-all
 // @desc    Mark all notifications for the authenticated user as read
 // @access  Private
-router.put('/read-all', auth, async (req: AuthRequest, res: Response) => {
+router.put('/read-all', auth, async (req: Request, res: Response) => {
   const userId = req.user?.id;
 
   if (!userId) {

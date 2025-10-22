@@ -1,5 +1,4 @@
-import React, { ReactNode, useState, useContext } from 'react';
-import { Container, Row, Col } from 'react-bootstrap';
+import React, { useState } from 'react';
 import Header from './Header'; // Import the new Header component
 import Sidebar from './Sidebar';
 import AuthModal from './AuthModal'; // Import the modal
